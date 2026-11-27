@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "ResumeCue Companion",
+  "version": "1.0.0",
+  "description": "Privacy-first Chrome companion for ResumeCue work context recovery.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvNpg84ARMrPd4LcLwzrwtWdhmkE1LNgNLlXrAoJU3mayP5no//I4tpXEJbOxX7nsWE75t6OFR6x7TQc2lmVM9DyYWnn4ebY3y5FZazCc6HHHqhs20D2ADUn33AzwzYV085mNR3pUdvPY4bddOmGTwq/rB7fpB4vS+9tqp7fqRT940fIM/6Kfvsb5FILy8id/0pvYd+S35QjgiUOYVxYV8H6qxefkT6cwqhSkjIhv3xmXMKMp2Slz3Lf8c+AD4KrDXWBXcoIOizaCRL/mhRBu3SEO1iYzoeh6hsHMtmZTpqxgsLI6nnyvOTCZetGmxEkzvQfNTLN1k8Cc7GRiX9RtqQIDAQAB",
+  "permissions": [
+    "tabs",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "ResumeCue Companion"
+  }
+}
+

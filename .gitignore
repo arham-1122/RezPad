@@ -1,0 +1,34 @@
+# Dependencies & Electron/Vite build outputs
+node_modules/
+dist/
+out/
+.eslintcache
+*.tsbuildinfo
+
+# Logs & local caches
+*.log*
+.DS_Store
+Thumbs.db
+
+# Local SQLite databases, backups, attachments & temp scratch data
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.bak
+*.pre-restore-bak
+*.sqlite
+*.sqlite3
+*.rcbackup
+attachments/
+backups/
+resumecue/scratch/
+
+# Secrets & code-signing credentials
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+*.pem
+

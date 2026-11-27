@@ -1,0 +1,279 @@
+import { app, shell, BrowserWindow, protocol } from 'electron'
+import { join } from 'path'
+import { existsSync, readFileSync } from 'fs'
+import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import icon from '../../resources/icon.png?asset'
+import { registerMonitoringIpc } from './ipc/monitoringIpc'
+import { registerCheckpointIpc } from './ipc/checkpointIpc'
+import { registerActivityIpc } from './ipc/activityIpc'
+import { registerMediaIpc } from './ipc/mediaIpc'
+import { registerRecoveryIpc, initRecoveryServices } from './ipc/recoveryIpc'
+import { monitoringService } from './services/monitoringService'
+import { activityService } from './services/activityService'
+import { windowsTrackerService } from './services/windowsTrackerService'
+import { nativeHostBridge } from './services/nativeHostBridge'
+import { attachmentService } from './services/attachmentService'
+import { getShortcutService } from './services/shortcutService'
+import { inactivityService } from './services/inactivityService'
+import { ContextRecoveryService } from './services/contextRecoveryService'
+import { BackupService } from './services/backupService'
+import { TrayService } from './services/trayService'
+import { getDatabaseManager } from './database/db'
+import { ActivityRepository } from './database/activityRepository'
+import { InterruptionRepository } from './database/interruptionRepository'
+import { PreferencesRepository } from './database/preferencesRepository'
+
+// Register privileged custom scheme for secure local media streaming
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'resumecue-media',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true,
+      bypassCSP: false
+    }
+  }
+])
+
+let mainWindowInstance: BrowserWindow | null = null
+let trayServiceInstance: TrayService | null = null
+let recoveryServiceInstance: ContextRecoveryService | null = null
+
+function createWindow(): BrowserWindow {
+  const mainWindow = new BrowserWindow({
+    width: 1120,
+    height: 780,
+    minWidth: 940,
+    minHeight: 650,
+    show: false,
+    title: 'Reflow',
+    backgroundColor: '#0F0F10',
+    autoHideMenuBar: true,
+    ...(process.platform === 'linux' ? { icon } : {}),
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false
+    }
+  })
+
+  mainWindowInstance = mainWindow
+
+  mainWindow.on('ready-to-show', () => {
+    mainWindow.show()
+  })
+
+  // Handle window close confirmation / close-to-tray
+  mainWindow.on('close', (event) => {
+    if (trayServiceInstance) {
+      trayServiceInstance.handleWindowClose(event, mainWindow)
+    }
+  })
+
+  mainWindow.on('closed', () => {
+    mainWindowInstance = null
+  })
+
+  // Prevent opening child browser windows; open external links safely in system default browser
+  mainWindow.webContents.setWindowOpenHandler((details) => {
+    if (details.url.startsWith('https://') || details.url.startsWith('http://')) {
+      shell.openExternal(details.url)
+    }
+    return { action: 'deny' }
+  })
+
+  // Security: Prevent navigation away from the local app
+  mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
+    try {
+      if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+        if (!navigationUrl.startsWith(process.env['ELECTRON_RENDERER_URL'])) {
+          event.preventDefault()
+        }
+      } else {
+        const allowedOrigin = new URL(`file://${join(__dirname, '../renderer/index.html')}`).origin
+        const targetOrigin = new URL(navigationUrl).origin
+        if (targetOrigin !== allowedOrigin) {
+          event.preventDefault()
+        }
+      }
+    } catch {
+      event.preventDefault()
+    }
+  })
+
+  // Load the remote URL in development or the local html file for production
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+
+  return mainWindow
+}
+
+// App lifecycle
+app.whenReady().then(() => {
+  // Set app user model id for Windows notifications
+  electronApp.setAppUserModelId('com.resumecue.app')
+
+  // Register development shortcuts and window optimizations
+  app.on('browser-window-created', (_, window) => {
+    optimizer.watchWindowShortcuts(window)
+  })
+
+  // Handle custom protocol for media playback and image viewing
+  protocol.handle('resumecue-media', async (request) => {
+    try {
+      // Robust attachment ID extraction (handles resumecue-media://attachment/<id>, resumecue-media:///<id>, etc.)
+      const idMatch = request.url.match(
+        /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i
+      )
+      const attachmentId = idMatch ? idMatch[1] : null
+      if (!attachmentId) {
+        return new Response('Attachment ID not specified or invalid format', { status: 400 })
+      }
+
+      const fileInfo = attachmentService.getAttachmentFilePath(attachmentId)
+      if (!fileInfo || !existsSync(fileInfo.fullPath)) {
+        return new Response('Attachment file not found', { status: 404 })
+      }
+
+      // Security check: ensure path is strictly within attachments directory
+      attachmentService.resolveSecurePath(fileInfo.fullPath)
+
+      // Directly read buffer and return with verified Content-Type and CORS headers
+      const fileBuffer = readFileSync(fileInfo.fullPath)
+      return new Response(fileBuffer, {
+        status: 200,
+        headers: {
+          'Content-Type': fileInfo.mimeType,
+          'Content-Length': fileBuffer.length.toString(),
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'public, max-age=31536000, immutable'
+        }
+      })
+    } catch (err) {
+      console.error('Error serving resumecue-media request:', err)
+      return new Response('Internal error', { status: 500 })
+    }
+  })
+
+  // Initialize SQLite database in userData
+  const db = getDatabaseManager().initialize()
+
+  // Load User Preferences on Startup
+  try {
+    const prefsRepo = new PreferencesRepository(db)
+    const savedThresholdMs = prefsRepo.getPreference<number>('inactivityThresholdMs', 300000)
+    inactivityService.setThresholdSeconds(savedThresholdMs / 1000)
+  } catch (err) {
+    console.warn('[ResumeCue Lifecycle] Failed to load startup preferences:', err)
+  }
+
+  // Crash Recovery: Finalize any orphaned open sessions or away periods from an unexpected previous shutdown
+  try {
+    const actRepo = new ActivityRepository(db)
+    const recovered = actRepo.recoverOrphanedSessions()
+    if (recovered > 0) {
+      console.log(`[ResumeCue Lifecycle] Crash recovery finalized ${recovered} orphaned session(s).`)
+    }
+    const intRepo = new InterruptionRepository(db)
+    const recoveredInterruptions = intRepo.recoverOrphanedPeriods('app_restart')
+    if (recoveredInterruptions > 0) {
+      console.log(
+        `[ResumeCue Lifecycle] Crash recovery closed ${recoveredInterruptions} orphaned interruption(s).`
+      )
+    }
+  } catch (err) {
+    console.warn('[ResumeCue Lifecycle] Crash recovery check warning:', err)
+  }
+
+  // Orphaned attachment cleanup on startup
+  try {
+    const cleaned = attachmentService.cleanupOrphanedAttachments()
+    if (cleaned.deletedDiskFiles > 0 || cleaned.deletedDbRecords > 0) {
+      console.log(`[ResumeCue Lifecycle] Cleaned ${cleaned.deletedDiskFiles} unindexed files, ${cleaned.deletedDbRecords} orphaned DB rows.`)
+    }
+  } catch (err) {
+    console.warn('[ResumeCue Lifecycle] Orphaned attachment cleanup warning:', err)
+  }
+
+  // Ensure monitoring starts strictly OFF on every launch
+  monitoringService.reset()
+
+  // Initialize Services
+  const trayService = new TrayService(() => mainWindowInstance)
+  trayService.initialize()
+  trayServiceInstance = trayService
+
+  const recoveryService = new ContextRecoveryService(() => mainWindowInstance)
+  recoveryServiceInstance = recoveryService
+  const backupService = new BackupService(() => mainWindowInstance)
+  initRecoveryServices(recoveryService, backupService)
+
+  // Register secure IPC handlers
+  registerMonitoringIpc()
+  registerCheckpointIpc()
+  registerActivityIpc()
+  registerMediaIpc(() => mainWindowInstance)
+  registerRecoveryIpc()
+
+  // Start native messaging host pipe listener
+  nativeHostBridge.start().catch((err) => {
+    console.error('Failed to start native host bridge:', err)
+  })
+
+  // Create main window and initialize global shortcut
+  createWindow()
+  const shortcutService = getShortcutService(() => mainWindowInstance)
+  shortcutService.register()
+
+  app.on('activate', function () {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow()
+    } else if (mainWindowInstance) {
+      mainWindowInstance.show()
+      mainWindowInstance.focus()
+    }
+  })
+})
+
+// Prevent standard exit if window is hidden in tray and closeToTray is enabled
+app.on('window-all-closed', () => {
+  if (trayServiceInstance && !trayServiceInstance.isQuitting) {
+    try {
+      const prefsRepo = new PreferencesRepository(getDatabaseManager().getDatabase())
+      const closeToTray = prefsRepo.getPreference<boolean>('closeToTray', true)
+      if (closeToTray) {
+        return
+      }
+    } catch {
+      return
+    }
+  }
+  monitoringService.stopMonitoring()
+  if (process.platform !== 'darwin') {
+    app.quit()
+  }
+})
+
+app.on('before-quit', () => {
+  if (trayServiceInstance) {
+    trayServiceInstance.setQuitting(true)
+    trayServiceInstance.destroy()
+  }
+  recoveryServiceInstance?.shutdown()
+  monitoringService.stopMonitoring()
+  windowsTrackerService.destroy()
+  activityService.destroy()
+  inactivityService.destroy()
+  nativeHostBridge.stop().catch(() => {})
+  getShortcutService().unregisterAll()
+  getDatabaseManager().close()
+})
