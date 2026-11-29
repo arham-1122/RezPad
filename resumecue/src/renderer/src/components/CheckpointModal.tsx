@@ -117,6 +117,7 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
   const audioChunksRef = useRef<Blob[]>([])
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const recordStartTimeRef = useRef<number>(0)
+  const isRecordingDiscardedRef = useRef<boolean>(false)
 
   // Safely stop all active microphone tracks immediately
   const stopMediaStreamTracks = useCallback((): void => {
@@ -140,12 +141,15 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
 
   // Discard recording and release mic
   const handleDiscardAudio = useCallback((): void => {
+    isRecordingDiscardedRef.current = true
     clearTimer()
+    audioChunksRef.current = []
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       try {
         mediaRecorderRef.current.stop()
       } catch { /* Ignore stream cleanup failure */ }
     }
+    mediaRecorderRef.current = null
     stopMediaStreamTracks()
 
     if (recordedAudioRef.current?.url) {
@@ -232,8 +236,21 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      isRecordingDiscardedRef.current = true
       clearTimer()
+      audioChunksRef.current = []
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop()
+        } catch { /* Ignore stream cleanup failure */ }
+      }
       stopMediaStreamTracks()
+      if (recordedAudioRef.current?.url) {
+        try {
+          URL.revokeObjectURL(recordedAudioRef.current.url)
+        } catch { /* Ignore URL revoke failure */ }
+        recordedAudioRef.current = null
+      }
     }
   }, [clearTimer, stopMediaStreamTracks])
 
@@ -258,6 +275,7 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
 
     try {
       setError(null)
+      isRecordingDiscardedRef.current = false
       setRecordingState('requesting')
 
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -308,6 +326,12 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
       recorder.onstop = async () => {
         clearTimer()
 
+        if (isRecordingDiscardedRef.current) {
+          audioChunksRef.current = []
+          stopMediaStreamTracks()
+          return
+        }
+
         const chunks = audioChunksRef.current
         if (chunks.length === 0) {
           setError('Empty audio recording discarded.')
@@ -328,6 +352,9 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
 
         try {
           const base64 = await blobToBase64(audioBlob)
+          if (isRecordingDiscardedRef.current) {
+            return
+          }
           const objectUrl = URL.createObjectURL(audioBlob)
           const totalMs = Math.max(1000, Date.now() - recordStartTimeRef.current)
 

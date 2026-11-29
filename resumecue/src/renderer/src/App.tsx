@@ -193,7 +193,7 @@ function App(): React.JSX.Element {
               </div>
               <div>
                 <div className="brand-name">
-                  Reflow
+                  RezPad
                   <span className="brand-badge">v1.0.0</span>
                 </div>
                 <div className="brand-tagline">Local Context Recovery</div>
@@ -321,7 +321,7 @@ function App(): React.JSX.Element {
 
         {activeTab === 'analytics' && <AnalyticsView />}
 
-        {activeTab === 'settings' && <SettingsView />}
+        {activeTab === 'settings' && <SettingsView onBackupRestored={refreshCheckpoints} />}
       </main>
 
       {/* Create / Edit Checkpoint Modal */}

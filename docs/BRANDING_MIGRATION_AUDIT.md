@@ -1,6 +1,6 @@
-# Reflow Branding Migration Audit
-**Current Project State: Milestone 6 Baseline**  
-**Document Created**: 2026-11-10  
+# RezPad (formerly Reflow / ResumeCue) Branding Migration Audit
+**Current Product Name:** **RezPad** (`productName: RezPad`, `RezPad-${version}-setup.exe`, **RezPad Companion** Chrome extension; legacy compatibility identifiers `com.resumecue.app`, `com.resumecue.native_host`, `resumecue.exe`, `resumecue-host.exe`, `resumecue-media://`, `\\.\pipe\resumecue-native-messaging`, `resumecue:*`, `mckmebgbfmfijinodnhamikhjcmgogdf`, `%APPDATA%\ResumeCue\`, `.rcbackup`, and `deleteAppDataOnUninstall: false` preserved).  
+**Historical Baseline Note**: Milestone 6 Baseline (2026-11-10) retained below for audit history.
 **Scope**: Comprehensive inventory of all legacy `ResumeCue` / `resumecue` branding, storage paths, IPC channels, and registry keys across first-party source code, native hosts, extensions, and configurations.
 
 ---

@@ -82,10 +82,13 @@ describe('Milestone 4: Database Migration 3 & AttachmentService Test Suite', () 
     monitoring.startMonitoring()
 
     // 1. Voice-only checkpoint (blank text)
+    const webmPayload = (label: string): string =>
+      Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from(label)]).toString('base64')
+
     const voiceInput = {
       type: 'audio' as const,
       mimeType: 'audio/webm',
-      dataBase64: Buffer.from('RIFF mock audio content').toString('base64'),
+      dataBase64: webmPayload('mock audio content'),
       durationMs: 4500
     }
 
@@ -107,7 +110,10 @@ describe('Milestone 4: Database Migration 3 & AttachmentService Test Suite', () 
     const imageInput = {
       type: 'image' as const,
       mimeType: 'image/png',
-      dataBase64: Buffer.from('\x89PNG\r\n\x1a\nmock png data').toString('base64')
+      dataBase64: Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        Buffer.from('mock png data')
+      ]).toString('base64')
     }
 
     const screenCheckpoint = await checkpointService.createCheckpoint('', [imageInput])
@@ -128,13 +134,19 @@ describe('Milestone 4: Database Migration 3 & AttachmentService Test Suite', () 
     const audioInput = {
       type: 'audio' as const,
       mimeType: 'audio/webm',
-      dataBase64: Buffer.from('mock audio voice memo').toString('base64'),
+      dataBase64: Buffer.concat([
+        Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+        Buffer.from('mock audio voice memo')
+      ]).toString('base64'),
       durationMs: 8200
     }
     const screenshotInput = {
       type: 'image' as const,
       mimeType: 'image/png',
-      dataBase64: Buffer.from('\x89PNG\r\n\x1a\nfull display capture').toString('base64')
+      dataBase64: Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        Buffer.from('full display capture')
+      ]).toString('base64')
     }
 
     const cp = await checkpointService.createCheckpoint(
@@ -158,7 +170,10 @@ describe('Milestone 4: Database Migration 3 & AttachmentService Test Suite', () 
     const audioInput = {
       type: 'audio' as const,
       mimeType: 'audio/webm',
-      dataBase64: Buffer.from('mock audio to delete').toString('base64'),
+      dataBase64: Buffer.concat([
+        Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+        Buffer.from('mock audio to delete')
+      ]).toString('base64'),
       durationMs: 2000
     }
     const cp = await checkpointService.createCheckpoint('To be deleted', [audioInput])
@@ -184,7 +199,10 @@ describe('Milestone 4: Database Migration 3 & AttachmentService Test Suite', () 
     const audioInput = {
       type: 'audio' as const,
       mimeType: 'audio/webm',
-      dataBase64: Buffer.from('single audio note').toString('base64'),
+      dataBase64: Buffer.concat([
+        Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+        Buffer.from('single audio note')
+      ]).toString('base64'),
       durationMs: 1200
     }
     const cp = await checkpointService.createCheckpoint('Checkpoint with audio', [audioInput])
@@ -201,8 +219,11 @@ describe('Milestone 4: Database Migration 3 & AttachmentService Test Suite', () 
   it('8. Retrieves attachment binary data safely by ID', async () => {
     monitoring.startMonitoring()
 
-    const rawData = 'Hello ResumeCue Media Content'
-    const b64 = Buffer.from(rawData).toString('base64')
+    const rawBytes = Buffer.concat([
+      Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+      Buffer.from('Hello ResumeCue Media Content')
+    ])
+    const b64 = rawBytes.toString('base64')
 
     const cp = await checkpointService.createCheckpoint('Audio data retrieval', [
       {
@@ -301,7 +322,10 @@ describe('Milestone 4: Database Migration 3 & AttachmentService Test Suite', () 
     const validAudio = {
       type: 'audio' as const,
       mimeType: 'audio/webm',
-      dataBase64: Buffer.from('temporary audio').toString('base64'),
+      dataBase64: Buffer.concat([
+        Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+        Buffer.from('temporary audio')
+      ]).toString('base64'),
       durationMs: 2500
     }
     const invalidSecond = {

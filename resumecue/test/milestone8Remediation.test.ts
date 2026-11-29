@@ -136,7 +136,7 @@ const {
 
   const app = {
     getVersion: vi.fn(() => '1.0.0'),
-    getName: vi.fn(() => 'Reflow'),
+    getName: vi.fn(() => 'RezPad'),
     getPath: vi.fn((name: string) => join(tmpdir(), 'reflow-m8-test-userdata', name)),
     isPackaged: false,
     quit: vi.fn()
@@ -191,11 +191,11 @@ import { CheckpointRepository } from '../src/main/database/checkpointRepository'
 import { InterruptionRepository } from '../src/main/database/interruptionRepository'
 import { PreferencesRepository } from '../src/main/database/preferencesRepository'
 import { ActivityService, activityService } from '../src/main/services/activityService'
-import { MonitoringService } from '../src/main/services/monitoringService'
+import { MonitoringService, monitoringService as singletonMonitoring } from '../src/main/services/monitoringService'
 import { MockActiveWindowProvider } from '../src/main/services/activeWindowProvider'
 import { WindowsTrackerService } from '../src/main/services/windowsTrackerService'
 import { TrayService } from '../src/main/services/trayService'
-import { InactivityService } from '../src/main/services/inactivityService'
+import { InactivityService, inactivityService as singletonInactivity } from '../src/main/services/inactivityService'
 import { ContextRecoveryService } from '../src/main/services/contextRecoveryService'
 import { NativeHostBridge } from '../src/main/services/nativeHostBridge'
 import { BackupService } from '../src/main/services/backupService'
@@ -750,15 +750,16 @@ describe('Milestone 8 Remediation Verification Suite', () => {
       )
 
       const appInfo = (await appInfoHandler!(null)) as { name: string }
-      expect(appInfo.name).toBe('Reflow')
+      expect(appInfo.name).toBe('RezPad')
     })
   })
 
   describe('3. User-Facing Rebranding & Compatibility Identifier Invariants', () => {
-    it('rebrands renderer title, tray UI, notifications, and self-tracking exclusion to Reflow', async () => {
+    it('rebrands renderer title, tray UI, notifications, and self-tracking exclusion to RezPad', async () => {
       const htmlContent = readFileSync(resolve(__dirname, '../src/renderer/index.html'), 'utf8')
-      expect(htmlContent).toContain('<title>Reflow - Local Context Recovery</title>')
+      expect(htmlContent).toContain('<title>RezPad - Local Context Recovery</title>')
       expect(htmlContent).not.toContain('<title>ResumeCue')
+      expect(htmlContent).not.toContain('<title>Reflow')
 
       // TrayService rebranding
       const stubWin = {
@@ -770,10 +771,10 @@ describe('Milestone 8 Remediation Verification Suite', () => {
 
       const trayService = new TrayService(() => stubWin, monitoringService, preferencesRepo)
       trayService.initialize()
-      expect(mockTrayState.tooltips.some((t) => t.startsWith('Reflow'))).toBe(true)
+      expect(mockTrayState.tooltips.some((t) => t.startsWith('RezPad'))).toBe(true)
       const labels = mockTrayState.menuTemplates[0].map((m) => m.label).filter(Boolean)
-      expect(labels).toContain('Open Reflow')
-      expect(labels).toContain('Quit Reflow')
+      expect(labels).toContain('Open RezPad')
+      expect(labels).toContain('Quit RezPad')
 
       monitoringService.startMonitoring()
       let prevented = false
@@ -791,10 +792,10 @@ describe('Milestone 8 Remediation Verification Suite', () => {
         detail?: string
       }>
       const dialogOpts = firstCallArgs[1]
-      expect(dialogOpts.title).toContain('Reflow')
-      expect(dialogOpts.detail).toContain('Reflow')
+      expect(dialogOpts.title).toContain('RezPad')
+      expect(dialogOpts.detail).toContain('RezPad')
 
-      // WindowsTrackerService skips Reflow and ResumeCue processes
+      // WindowsTrackerService skips RezPad, Reflow, and ResumeCue processes
       const mockProvider = new MockActiveWindowProvider()
       const trackerActivity = new ActivityService(activityRepo, monitoringService)
       const tracker = new WindowsTrackerService(
@@ -805,11 +806,11 @@ describe('Milestone 8 Remediation Verification Suite', () => {
       )
 
       mockProvider.setWindow({
-        applicationName: 'Reflow',
-        processName: 'Reflow.exe',
+        applicationName: 'RezPad',
+        processName: 'RezPad.exe',
         processId: 99991,
-        executablePath: 'C:\\Program Files\\Reflow\\Reflow.exe',
-        windowTitle: 'Reflow - Local Context Recovery'
+        executablePath: 'C:\\Program Files\\RezPad\\resumecue.exe',
+        windowTitle: 'RezPad - Local Context Recovery'
       })
       await tracker.pollActiveWindow()
       expect(activityRepo.count()).toBe(0)
@@ -819,7 +820,7 @@ describe('Milestone 8 Remediation Verification Suite', () => {
         processName: 'electron.exe',
         processId: 99992,
         executablePath: null,
-        windowTitle: 'Reflow - Dashboard'
+        windowTitle: 'RezPad - Dashboard'
       })
       await tracker.pollActiveWindow()
       expect(activityRepo.count()).toBe(0)
@@ -857,13 +858,77 @@ describe('Milestone 8 Remediation Verification Suite', () => {
       inactivity.stop()
       tracker.stopTracking()
       expect(recoveryService.getPendingRecoveryContext()).not.toBeNull()
-      expect(capturedNotifications.some((n) => n.title === 'Reflow — Welcome Back')).toBe(true)
+      expect(capturedNotifications.some((n) => n.title === 'RezPad — Welcome Back')).toBe(true)
     })
 
     it('preserves compatibility IPC channel prefix and packaged appId identifiers', () => {
       expect(IPC_CHANNELS.GET_ACTIVITY_COUNT).toBe('resumecue:get-activity-count')
       const builderYaml = readFileSync(resolve(__dirname, '../electron-builder.yml'), 'utf8')
       expect(builderYaml).toContain('appId: com.resumecue.app')
+    })
+
+    it('broadcasts monitoring and presence changes once per transition and unsubscribes tray on destroy', () => {
+      const sentMessages: Array<{ channel: string; payload: unknown }> = []
+      const mockWin = {
+        isDestroyed: () => false,
+        webContents: {
+          isDestroyed: () => false,
+          send: vi.fn((channel: string, payload: unknown) => {
+            sentMessages.push({ channel, payload })
+          })
+        }
+      }
+      mockBrowserWindow.getAllWindows.mockReturnValue([mockWin] as unknown as never[])
+
+      try {
+        // Re-registering IPC handlers must replace prior listeners rather than duplicating broadcasts
+        registerMonitoringIpc()
+        registerMonitoringIpc()
+        registerRecoveryIpc()
+        registerRecoveryIpc()
+
+        singletonMonitoring.stopMonitoring()
+        sentMessages.length = 0
+
+        singletonMonitoring.startMonitoring()
+        const monitoringStarts = sentMessages.filter(
+          (m) => m.channel === IPC_CHANNELS.ON_MONITORING_STATUS_CHANGED
+        )
+        const presenceActive = sentMessages.filter(
+          (m) => m.channel === IPC_CHANNELS.ON_PRESENCE_STATE_CHANGED
+        )
+        expect(monitoringStarts).toHaveLength(1)
+        expect((monitoringStarts[0].payload as { enabled: boolean }).enabled).toBe(true)
+        expect(presenceActive.some((p) => p.payload === 'active')).toBe(true)
+
+        sentMessages.length = 0
+        singletonMonitoring.stopMonitoring()
+        const monitoringStops = sentMessages.filter(
+          (m) => m.channel === IPC_CHANNELS.ON_MONITORING_STATUS_CHANGED
+        )
+        const presenceOff = sentMessages.filter(
+          (m) => m.channel === IPC_CHANNELS.ON_PRESENCE_STATE_CHANGED
+        )
+        expect(monitoringStops).toHaveLength(1)
+        expect((monitoringStops[0].payload as { enabled: boolean }).enabled).toBe(false)
+        expect(presenceOff.some((p) => p.payload === 'monitoring-off')).toBe(true)
+
+        // TrayService.destroy() unsubscribes monitoring updates cleanly
+        const localMonitoring = new MonitoringService()
+        const tray = new TrayService(() => null, localMonitoring, preferencesRepo)
+        tray.initialize()
+        const initialTooltipCount = mockTrayState.tooltips.length
+        localMonitoring.startMonitoring()
+        expect(mockTrayState.tooltips.length).toBeGreaterThan(initialTooltipCount)
+        tray.destroy()
+        const countAfterDestroy = mockTrayState.tooltips.length
+        localMonitoring.stopMonitoring()
+        expect(mockTrayState.tooltips.length).toBe(countAfterDestroy)
+      } finally {
+        singletonInactivity.stop()
+        singletonMonitoring.stopMonitoring()
+        mockBrowserWindow.getAllWindows.mockReturnValue([])
+      }
     })
   })
 

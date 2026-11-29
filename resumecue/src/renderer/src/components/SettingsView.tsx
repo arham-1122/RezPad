@@ -19,7 +19,11 @@ import {
   UploadIcon
 } from './Icons'
 
-export const SettingsView: React.FC = () => {
+interface SettingsViewProps {
+  onBackupRestored?: () => Promise<void> | void
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({ onBackupRestored }) => {
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null)
   const [isExtensionConnected, setIsExtensionConnected] = useState<boolean>(false)
   const [shortcutConfig, setShortcutConfig] = useState<ShortcutConfig | null>(null)
@@ -194,6 +198,15 @@ export const SettingsView: React.FC = () => {
       setBackupStatus({ type: 'loading', text: 'Verifying archive integrity and restoring data...' })
       const res: BackupRestoreResult = await window.resumeCue.importBackup()
       if (res.success) {
+        if (window.resumeCue?.getUserSettings) {
+          try {
+            const restoredSettings = await window.resumeCue.getUserSettings()
+            if (restoredSettings) setUserSettings(restoredSettings)
+          } catch (err) {
+            console.error('Failed to reload settings after backup restore:', err)
+          }
+        }
+        await onBackupRestored?.()
         setBackupStatus({
           type: 'success',
           text: `Backup restored successfully! ${res.checkpointsRestored} checkpoints, ${res.activitiesRestored} activities, and ${res.attachmentsRestored} attachments recovered.`
@@ -233,7 +246,7 @@ export const SettingsView: React.FC = () => {
             <div className="setting-option-info">
               <div className="setting-option-title">Inactivity Idle Threshold</div>
               <div className="setting-option-desc">
-                After this period of continuous zero user keyboard and mouse input (or screen lock/sleep), Reflow marks you as Away and pauses foreground tracking.
+                After this period of continuous zero user keyboard and mouse input (or screen lock/sleep), RezPad marks you as Away and pauses foreground tracking.
               </div>
             </div>
             <div className="setting-control-wrap">
@@ -262,7 +275,7 @@ export const SettingsView: React.FC = () => {
                 Return-to-Work Desktop Notifications
               </div>
               <div className="setting-option-desc">
-                When you return after being away, Reflow sends a native Windows notification with your away duration and last context if the window is minimized.
+                When you return after being away, RezPad sends a native Windows notification with your away duration and last context if the window is minimized.
               </div>
             </div>
             <div className="setting-control-wrap">
@@ -338,7 +351,7 @@ export const SettingsView: React.FC = () => {
           <p className="backup-description">
             Your data is stored exclusively on your local machine in SQLite. You can export a full 
             standalone <code>.rcbackup</code> archive file containing your entire history, audio files, 
-            and screenshots. Backups can be archived safely or restored onto any Reflow installation.
+            and screenshots. Backups can be archived safely or restored onto any RezPad installation.
           </p>
 
           <div className="backup-actions-row">
@@ -476,13 +489,13 @@ export const SettingsView: React.FC = () => {
             <ul className="note-list">
               <li>
                 <strong>Background Activation:</strong> Pressing{' '}
-                <code>Ctrl + Alt + Shift + S</code> anywhere in Windows restores Reflow and opens the checkpoint composer.
+                <code>Ctrl + Alt + Shift + S</code> anywhere in Windows restores RezPad and opens the checkpoint composer.
               </li>
               <li>
                 <strong>Zero Silent Capture:</strong> The hotkey never begins microphone recording or captures screenshots automatically. Recording or capturing always requires explicit clicks.
               </li>
               <li>
-                <strong>Conflict Handling:</strong> If another Windows application is already using this accelerator, Reflow gracefully logs an alert without crash.
+                <strong>Conflict Handling:</strong> If another Windows application is already using this accelerator, RezPad gracefully logs an alert without crash.
               </li>
             </ul>
           </div>
@@ -553,7 +566,7 @@ export const SettingsView: React.FC = () => {
               Privacy & Architectural Guarantees
             </h2>
             <div className="section-subtitle">
-              Core design invariants hardcoded into Reflow
+              Core design invariants hardcoded into RezPad
             </div>
           </div>
           <span className="milestone-badge">Strictly Enforced</span>
@@ -565,7 +578,7 @@ export const SettingsView: React.FC = () => {
             <div>
               <div className="rule-title">Zero Artificial Intelligence / LLMs</div>
               <div className="rule-desc">
-                Reflow never sends your data to any language model, neural network, or cloud AI API. Context recovery is deterministic and strictly local.
+                RezPad never sends your data to any language model, neural network, or cloud AI API. Context recovery is deterministic and strictly local.
               </div>
             </div>
           </div>
@@ -619,7 +632,7 @@ export const SettingsView: React.FC = () => {
         <div className="info-grid">
           <div className="info-card">
             <div className="info-label">Application</div>
-            <div className="info-value">{appInfo?.name || 'Reflow'}</div>
+            <div className="info-value">{appInfo?.name || 'RezPad'}</div>
           </div>
           <div className="info-card">
             <div className="info-label">Version</div>

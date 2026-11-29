@@ -149,11 +149,14 @@ export const CheckpointCard: React.FC<CheckpointCardProps> = ({
                     alt="Checkpoint Screenshot"
                     className="card-screenshot-img"
                     onError={(e) => {
+                      const img = e.currentTarget
+                      if (img.dataset.fallbackTried) return
+                      img.dataset.fallbackTried = '1'
                       // Fallback to data URL retrieval if protocol is blocked
                       if (window.resumeCue?.getAttachmentData) {
                         window.resumeCue.getAttachmentData(imgAtt.id).then((resp) => {
                           if (resp) {
-                            ;(e.target as HTMLImageElement).src = `data:${resp.mimeType};base64,${resp.dataBase64}`
+                            img.src = `data:${resp.mimeType};base64,${resp.dataBase64}`
                           }
                         }).catch(() => {})
                       }

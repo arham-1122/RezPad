@@ -1,5 +1,6 @@
 import { globalShortcut, BrowserWindow } from 'electron'
 import { IPC_CHANNELS, ShortcutConfig } from '../../shared/types'
+import { InactivityService, inactivityService } from './inactivityService'
 
 export const DEFAULT_ACCELERATOR = 'CommandOrControl+Alt+Shift+S'
 
@@ -8,9 +9,11 @@ export class ShortcutService {
   private _isRegistered: boolean = false
   private _conflictError: string | null = null
   private _getMainWindow: () => BrowserWindow | null
+  private _inactivity: InactivityService
 
-  constructor(getMainWindow: () => BrowserWindow | null) {
+  constructor(getMainWindow: () => BrowserWindow | null, inactivity?: InactivityService) {
     this._getMainWindow = getMainWindow
+    this._inactivity = inactivity || inactivityService
   }
 
   public getConfig(): ShortcutConfig {
@@ -65,10 +68,15 @@ export class ShortcutService {
   }
 
   /**
-   * Brings ResumeCue into focus and signals renderer to open CheckpointModal.
+   * Brings RezPad into focus and signals renderer to open CheckpointModal.
+   * Suppressed while idle/locked/suspended so background shortcuts never wake or steal focus.
    * Does NOT start recording or take screenshots automatically.
    */
   public triggerQuickCheckpoint(): void {
+    if (this._inactivity && this._inactivity.isAway()) {
+      return
+    }
+
     const win = this._getMainWindow()
     if (!win || win.isDestroyed()) return
 

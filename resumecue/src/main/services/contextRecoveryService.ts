@@ -183,7 +183,7 @@ export class ContextRecoveryService {
       try {
         this.interruptionRepo.dismissPeriod(targetId)
       } catch (err) {
-        console.warn('[ResumeCue Recovery] Failed to persist dismissal:', err)
+        console.warn('[RezPad Recovery] Failed to persist dismissal:', err)
       }
     }
 
@@ -211,7 +211,7 @@ export class ContextRecoveryService {
   }
 
   /**
-   * Finalizes any open away period cleanly when shutting down Reflow so app exit
+   * Finalizes any open away period cleanly when shutting down RezPad so app exit
    * downtime is never miscounted as active away duration on next boot.
    */
   public shutdown(): void {
@@ -224,7 +224,7 @@ export class ContextRecoveryService {
           'app_shutdown'
         )
       } catch (err) {
-        console.warn('[ResumeCue Recovery] Shutdown cleanup warning:', err)
+        console.warn('[RezPad Recovery] Shutdown cleanup warning:', err)
       }
       this._currentAwayId = null
     }
@@ -244,7 +244,7 @@ export class ContextRecoveryService {
       await shell.openExternal(check.normalizedUrl)
       return true
     } catch (err) {
-      console.warn('[ResumeCue Recovery] Failed to open external URL:', err)
+      console.warn('[RezPad Recovery] Failed to open external URL:', err)
       return false
     }
   }
@@ -336,7 +336,7 @@ export class ContextRecoveryService {
       enabled: false
     })
 
-    console.log(`[ResumeCue Recovery] User away (${event.reason}) at ${event.startedAt}`)
+    console.log(`[RezPad Recovery] User away (${event.reason}) at ${event.startedAt}`)
   }
 
   /**
@@ -353,11 +353,11 @@ export class ContextRecoveryService {
       const updated = this.interruptionRepo.updateReason(awayId, event.reason)
       if (updated) {
         console.log(
-          `[ResumeCue Recovery] User away reason escalated to ${event.reason} for period ${awayId}`
+          `[RezPad Recovery] User away reason escalated to ${event.reason} for period ${awayId}`
         )
       }
     } catch (err) {
-      console.warn('[ResumeCue Recovery] Failed to escalate interruption reason:', err)
+      console.warn('[RezPad Recovery] Failed to escalate interruption reason:', err)
     }
   }
 
@@ -450,7 +450,7 @@ export class ContextRecoveryService {
     }
 
     console.log(
-      `[ResumeCue Recovery] Return detected! Duration: ${context.formattedDuration}. Triggered context recovery.`
+      `[RezPad Recovery] Return detected! Duration: ${context.formattedDuration}. Triggered context recovery.`
     )
   }
 
@@ -1029,7 +1029,7 @@ export class ContextRecoveryService {
     const win = this._getWindow()
     const isWindowActive = win && !win.isDestroyed() && win.isVisible() && win.isFocused()
 
-    // If Reflow is already focused and visible, in-app banner is sufficient
+    // If RezPad is already focused and visible, in-app banner is sufficient
     if (isWindowActive) return
 
     try {
@@ -1038,7 +1038,7 @@ export class ContextRecoveryService {
           ? ` Last focus: ${context.workSession.dominantApp.applicationName}.`
           : ''
         const notif = new Notification({
-          title: 'Reflow — Welcome Back',
+          title: 'RezPad — Welcome Back',
           body: `You were away for ${context.formattedDuration}.${focusHint} Click to restore your work context.`,
           silent: false
         })
@@ -1055,7 +1055,7 @@ export class ContextRecoveryService {
         notif.show()
       }
     } catch (err) {
-      console.warn('[ResumeCue Recovery] Native notification error:', err)
+      console.warn('[RezPad Recovery] Native notification error:', err)
     }
   }
 }

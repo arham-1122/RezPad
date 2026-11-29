@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import Database from 'better-sqlite3'
-import { join } from 'path'
+import { join, resolve } from 'path'
 import { tmpdir } from 'os'
-import { unlinkSync, existsSync, mkdirSync } from 'fs'
+import { unlinkSync, existsSync, mkdirSync, readFileSync } from 'fs'
+import vm from 'vm'
 import { randomUUID } from 'crypto'
 import { ActivityRepository } from '../src/main/database/activityRepository'
 import { runMigrations } from '../src/main/database/migrations'
@@ -437,6 +438,122 @@ describe('Milestone 3: Chrome Extension Events & End-to-End Pipeline', () => {
     const desktopOnly = repository.findAll({ sourceType: 'desktop' })
     expect(desktopOnly.length).toBe(1)
     expect(desktopOnly[0].sourceType).toBe('desktop')
+  })
+})
+
+describe('RezPad Companion MV3 background.js Real Script Tests', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('9. Reconnects cleanly on MV3 wake while preserving Monitoring OFF and query-string stripping', async () => {
+    vi.useFakeTimers()
+    const bgPath = resolve(__dirname, '../../extensions/chrome/background.js')
+    const bgSource = readFileSync(bgPath, 'utf8')
+
+    type Listener = (...args: unknown[]) => unknown
+    const listeners = {
+      activated: [] as Listener[],
+      updated: [] as Listener[],
+      focusChanged: [] as Listener[],
+      startup: [] as Listener[]
+    }
+
+    const ports: Array<{
+      sent: Array<Record<string, unknown>>
+      onMessageListeners: Listener[]
+      onDisconnectListeners: Listener[]
+    }> = []
+
+    const sandbox = {
+      console: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
+      Date,
+      URL,
+      setTimeout,
+      clearTimeout,
+      chrome: {
+        tabs: {
+          onActivated: { addListener: (fn: Listener) => listeners.activated.push(fn) },
+          onUpdated: { addListener: (fn: Listener) => listeners.updated.push(fn) },
+          query: vi.fn(async () => [
+            {
+              id: 7,
+              active: true,
+              url: 'https://docs.example.com/guide?token=secret#section',
+              title: 'Engineering Guide'
+            }
+          ]),
+          get: vi.fn(async () => ({
+            id: 7,
+            active: true,
+            url: 'https://docs.example.com/guide?token=secret#section',
+            title: 'Engineering Guide'
+          }))
+        },
+        windows: {
+          WINDOW_ID_NONE: -1,
+          onFocusChanged: { addListener: (fn: Listener) => listeners.focusChanged.push(fn) }
+        },
+        runtime: {
+          lastError: null as { message: string } | null,
+          onStartup: { addListener: (fn: Listener) => listeners.startup.push(fn) },
+          onInstalled: { addListener: vi.fn() },
+          connectNative: vi.fn(() => {
+            const port = {
+              sent: [] as Array<Record<string, unknown>>,
+              onMessageListeners: [] as Listener[],
+              onDisconnectListeners: [] as Listener[],
+              postMessage: (msg: Record<string, unknown>) => {
+                port.sent.push(msg)
+              },
+              onMessage: {
+                addListener: (fn: Listener) => port.onMessageListeners.push(fn)
+              },
+              onDisconnect: {
+                addListener: (fn: Listener) => port.onDisconnectListeners.push(fn)
+              }
+            }
+            ports.push(port)
+            return port
+          })
+        }
+      }
+    }
+
+    vm.runInNewContext(bgSource, sandbox)
+
+    expect(sandbox.chrome.runtime.connectNative).toHaveBeenCalledTimes(1)
+    expect(ports[0].sent).toEqual([{ type: 'GET_STATE' }])
+
+    // Simulate desktop disconnected immediately after initial startup attempt
+    ports[0].onDisconnectListeners.forEach((fn) => fn())
+
+    // Simulate MV3 wake >2s later when user activates a tab while monitoring is still OFF
+    vi.advanceTimersByTime(2500)
+    await listeners.activated[0]({ tabId: 7, windowId: 1 })
+
+    // Should reconnect lazily and ask GET_STATE, without leaking any TAB_ACTIVITY
+    expect(sandbox.chrome.runtime.connectNative).toHaveBeenCalledTimes(2)
+    expect(sandbox.chrome.tabs.get).not.toHaveBeenCalled()
+    expect(ports[1].sent).toEqual([{ type: 'GET_STATE' }])
+
+    // Now desktop turns monitoring ON -> background queries active tab and strips ?token & #section
+    ports[1].onMessageListeners.forEach((fn) =>
+      fn({ type: 'MONITORING_STATE', enabled: true, standby: false })
+    )
+    for (let i = 0; i < 10; i++) {
+      await Promise.resolve()
+    }
+
+    const tabMsgs = ports[1].sent.filter((m) => m.type === 'TAB_ACTIVITY')
+    expect(tabMsgs).toHaveLength(1)
+    expect(tabMsgs[0].url).toBe('https://docs.example.com/guide')
+    expect(tabMsgs[0].tabTitle).toBe('Engineering Guide')
+
+    // Entering standby suppresses tab reporting immediately
+    ports[1].onMessageListeners.forEach((fn) => fn({ type: 'MONITORING_STANDBY', standby: true }))
+    await listeners.activated[0]({ tabId: 7, windowId: 1 })
+    expect(sandbox.chrome.tabs.get).not.toHaveBeenCalled()
   })
 })
 

@@ -155,10 +155,13 @@ export const ViewCheckpointModal: React.FC<ViewCheckpointModalProps> = ({
                           alt="Screenshot Attachment"
                           className="view-modal-image"
                           onError={(e) => {
+                            const img = e.currentTarget
+                            if (img.dataset.fallbackTried) return
+                            img.dataset.fallbackTried = '1'
                             if (window.resumeCue?.getAttachmentData) {
                               window.resumeCue.getAttachmentData(att.id).then((resp) => {
                                 if (resp) {
-                                  ;(e.target as HTMLImageElement).src = `data:${resp.mimeType};base64,${resp.dataBase64}`
+                                  img.src = `data:${resp.mimeType};base64,${resp.dataBase64}`
                                 }
                               }).catch(() => {})
                             }

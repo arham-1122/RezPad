@@ -105,7 +105,7 @@ export class NativeHostBridge {
       }
 
       server.on('error', (err) => {
-        console.error('ResumeCue Native Host Bridge pipe error:', err)
+        console.error('RezPad Native Host Bridge pipe error:', err)
         if (!settled) {
           settled = true
           cleanupFailedStart()
@@ -183,7 +183,7 @@ export class NativeHostBridge {
 
     socket.on('data', (chunk) => {
       if (buffer.length + chunk.length > MAX_PENDING_PIPE_BUFFER_BYTES) {
-        console.warn('[ResumeCue Bridge] Native host pipe buffer limit exceeded; disconnecting client')
+        console.warn('[RezPad Bridge] Native host pipe buffer limit exceeded; disconnecting client')
         buffer = Buffer.alloc(0)
         socket.destroy()
         return
@@ -234,13 +234,13 @@ export class NativeHostBridge {
   public handleMessage(socket: net.Socket, message: NativeHostMessage): void {
     if (!message || typeof message !== 'object' || typeof message.type !== 'string') return
 
-    console.log(`[ResumeCue Bridge] Received message from native host: type=${message.type}`)
+    console.log(`[RezPad Bridge] Received message from native host: type=${message.type}`)
 
     switch (message.type) {
       case 'GET_STATE': {
         const isMonitoring = this._monitoring.isMonitoringActive()
         const isStandby = this.getStandbyState()
-        console.log(`[ResumeCue Bridge] Responding to GET_STATE: enabled=${isMonitoring}, standby=${isStandby}`)
+        console.log(`[RezPad Bridge] Responding to GET_STATE: enabled=${isMonitoring}, standby=${isStandby}`)
         this.send(socket, this.createMonitoringStateMessage(isMonitoring, isStandby))
         break
       }
@@ -251,7 +251,7 @@ export class NativeHostBridge {
         const isStandby = this.getStandbyState()
 
         if (!isMonitoring || isStandby) {
-          console.log(`[ResumeCue Bridge] Privacy gate rejected TAB_ACTIVITY: monitoring=${isMonitoring}, standby=${isStandby}`)
+          console.log(`[RezPad Bridge] Privacy gate rejected TAB_ACTIVITY: monitoring=${isMonitoring}, standby=${isStandby}`)
           this.send(socket, this.createMonitoringStateMessage(isMonitoring, isStandby))
           return
         }
@@ -264,7 +264,7 @@ export class NativeHostBridge {
         const timestamp = typeof message.timestamp === 'string' ? message.timestamp.substring(0, 64) : undefined
 
         console.log(
-          `[ResumeCue Bridge] TAB_ACTIVITY accepted: app=${browserName}, domain=${getSafeDomain(cleanUrl)}, title="${tabTitle.substring(0, 30)}"`
+          `[RezPad Bridge] TAB_ACTIVITY accepted: app=${browserName}, domain=${getSafeDomain(cleanUrl)}, title="${tabTitle.substring(0, 30)}"`
         )
 
         try {
@@ -275,7 +275,7 @@ export class NativeHostBridge {
             timestamp
           })
         } catch (err) {
-          console.error('[ResumeCue Bridge] Failed to record browser activity in service:', err)
+          console.error('[RezPad Bridge] Failed to record browser activity in service:', err)
         }
         break
       }

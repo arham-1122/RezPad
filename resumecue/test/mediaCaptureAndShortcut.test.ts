@@ -50,11 +50,18 @@ vi.mock('electron', () => {
       }),
       isRegistered: vi.fn((accelerator: string) => registeredShortcuts.has(accelerator))
     },
-    BrowserWindow: vi.fn()
+    BrowserWindow: vi.fn(),
+    powerMonitor: {
+      on: vi.fn(),
+      removeListener: vi.fn(),
+      getSystemIdleTime: vi.fn(() => 0),
+      getSystemIdleState: vi.fn(() => 'active')
+    }
   }
 })
 
 import { MonitoringService, PrivacyGateError } from '../src/main/services/monitoringService'
+import { InactivityService } from '../src/main/services/inactivityService'
 import { ScreenshotService } from '../src/main/services/screenshotService'
 import { ShortcutService, DEFAULT_ACCELERATOR } from '../src/main/services/shortcutService'
 
@@ -172,6 +179,43 @@ describe('Milestone 4: Media Capture & Global Shortcut Services', () => {
 
       shortcutService.unregisterAll()
       expect(shortcutService.getConfig().isRegistered).toBe(false)
+    })
+
+    it('8. Suppresses quick checkpoint shortcut while idle, locked, or suspended', () => {
+      const mockWin = {
+        isMinimized: vi.fn(() => true),
+        isVisible: vi.fn(() => false),
+        restore: vi.fn(),
+        show: vi.fn(),
+        focus: vi.fn(),
+        isDestroyed: vi.fn(() => false),
+        webContents: { send: vi.fn() }
+      }
+      const inactivity = new InactivityService(monitoring, 300)
+      const shortcutService = new ShortcutService(
+        () => mockWin as unknown as Electron.BrowserWindow,
+        inactivity
+      )
+
+      monitoring.startMonitoring()
+      ;(inactivity as unknown as { handleLockScreen: () => void }).handleLockScreen()
+      expect(inactivity.isAway()).toBe(true)
+
+      // Suppressed while locked/away
+      shortcutService.triggerQuickCheckpoint()
+      expect(mockWin.restore).not.toHaveBeenCalled()
+      expect(mockWin.show).not.toHaveBeenCalled()
+      expect(mockWin.focus).not.toHaveBeenCalled()
+      expect(mockWin.webContents.send).not.toHaveBeenCalled()
+
+      // Resumes when active
+      ;(inactivity as unknown as { handleUnlockScreen: () => void }).handleUnlockScreen()
+      expect(inactivity.isAway()).toBe(false)
+      shortcutService.triggerQuickCheckpoint()
+      expect(mockWin.webContents.send).toHaveBeenCalledWith('resumecue:trigger-quick-checkpoint')
+
+      inactivity.destroy()
+      monitoring.stopMonitoring()
     })
   })
 })

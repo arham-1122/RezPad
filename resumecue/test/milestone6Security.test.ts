@@ -64,7 +64,7 @@ const { mockApp, mockDialog, mockPowerMonitor } = vi.hoisted(() => {
     getPath: vi.fn((name: string) => join(tmpdir(), 'reflow-m6-test-userdata', name)),
     isPackaged: false,
     getVersion: () => '1.0.0',
-    getName: () => 'Reflow',
+    getName: () => 'RezPad',
     quit: vi.fn()
   }
 
@@ -251,7 +251,11 @@ describe('Milestone 6: Security, Backend Reliability & 100-User Hardening Suite'
       const fakeJpeg = Buffer.from([0x00, 0x00, 0x00, 0x00])
       expect(() => attachmentService.validateMagicBytes(fakeJpeg, 'image/jpeg', true)).toThrow(/signature/i)
 
-      const validWav = Buffer.from('RIFF$WAVEfmt ')
+      const validWav = Buffer.concat([
+        Buffer.from('RIFF'),
+        Buffer.from([0x24, 0x00, 0x00, 0x00]),
+        Buffer.from('WAVEfmt ')
+      ])
       expect(() => attachmentService.validateMagicBytes(validWav, 'audio/wav', true)).not.toThrow()
 
       const fakeWav = Buffer.from('FAKE$WAVEfmt ')
@@ -284,7 +288,7 @@ describe('Milestone 6: Security, Backend Reliability & 100-User Hardening Suite'
       const originalDbBytes = readFileSync(tempDbPath)
       const payload = {
         manifest: {
-          appName: 'Reflow',
+          appName: 'RezPad',
           appVersion: '1.0.0',
           schemaVersion: 4,
           exportedAt: new Date().toISOString(),
@@ -310,12 +314,12 @@ describe('Milestone 6: Security, Backend Reliability & 100-User Hardening Suite'
       expect(result.error).toContain('checksum mismatch')
     })
 
-    it('seamlessly supports both Reflow and legacy ResumeCue appName manifests', async () => {
+    it('seamlessly supports RezPad and legacy Reflow / ResumeCue appName manifests', async () => {
       const backupService = new BackupService(db, tempDbPath)
       const validDbBytes = readFileSync(tempDbPath)
       const validHash = createHash('sha256').update(validDbBytes).digest('hex')
 
-      for (const appName of ['Reflow', 'ResumeCue']) {
+      for (const appName of ['RezPad', 'Reflow', 'ResumeCue']) {
         const testPath = join(testTempDir, `${appName}-test.rcbackup`)
         const payload = {
           manifest: {

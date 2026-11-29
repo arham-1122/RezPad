@@ -1,5 +1,5 @@
 /**
- * ResumeCue Chrome Extension Background Service Worker (Manifest V3)
+ * RezPad Companion Chrome Extension Background Service Worker (Manifest V3)
  *
  * Privacy Guarantees:
  * 1. Zero activity querying or transmission when monitoring is OFF.
@@ -14,7 +14,9 @@ let isMonitoringActive = false;
 let isStandby = false;
 let reconnectTimer = null;
 let reconnectDelay = 2000;
+let lastConnectAttemptAt = 0;
 const MAX_RECONNECT_DELAY = 30000;
+const WAKE_RECONNECT_COOLDOWN_MS = 2000;
 
 // Tracking state for change detection (prevents duplicate records)
 let lastReportedTabId = null;
@@ -61,14 +63,15 @@ function getSafeDomain(url) {
  */
 function logDiagnostic(stage, details) {
   const timestamp = new Date().toISOString().substring(11, 23);
-  console.log(`[ResumeCue Ext ${timestamp}] [${stage}]`, details !== undefined ? details : '');
+  console.log(`[RezPad Ext ${timestamp}] [${stage}]`, details !== undefined ? details : '');
 }
 
 /**
- * Establishes connection with the local ResumeCue Native Messaging Host.
+ * Establishes connection with the local RezPad Chrome Native Messaging Host.
  */
 function connectNativeHost() {
   if (nativePort) return;
+  lastConnectAttemptAt = Date.now();
 
   logDiagnostic('CONNECT', 'Attempting connection to ' + NATIVE_HOST_NAME);
 
@@ -103,7 +106,7 @@ function connectNativeHost() {
 }
 
 /**
- * Handles incoming state instructions from the ResumeCue desktop app.
+ * Handles incoming state instructions from the RezPad desktop app.
  */
 function handleDesktopMessage(message) {
   if (!message || typeof message !== 'object') return;
@@ -184,7 +187,26 @@ function scheduleReconnect() {
 }
 
 /**
- * Queries the active tab using chrome.tabs.query and sends it to ResumeCue.
+ * Re-establishes native messaging when Chrome's MV3 service worker wakes up
+ * after sleeping (which clears pending setTimeout reconnect timers).
+ * Respects privacy guarantees: only opens the native control pipe and requests
+ * GET_STATE; tab querying remains gated on isMonitoringActive && !isStandby.
+ */
+function ensureNativeConnection() {
+  if (nativePort) return;
+  const now = Date.now();
+  if (now - lastConnectAttemptAt < WAKE_RECONNECT_COOLDOWN_MS) return;
+
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  reconnectDelay = 2000;
+  connectNativeHost();
+}
+
+/**
+ * Queries the active tab using chrome.tabs.query and sends it to RezPad.
  * Only runs if monitoring is explicitly enabled.
  */
 async function queryAndSendActiveTab(triggerReason) {
@@ -286,6 +308,7 @@ function processAndSendTab(tab, reason) {
 
 // 1. Tab Activation (User switched tabs)
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
+  ensureNativeConnection();
   if (!isMonitoringActive || isStandby) return;
 
   logDiagnostic('EVENT_ON_ACTIVATED', { tabId: activeInfo.tabId, windowId: activeInfo.windowId });
@@ -305,6 +328,7 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
 
 // 2. Tab Navigation & Title/URL Updates (User navigated or page loaded)
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  ensureNativeConnection();
   if (!isMonitoringActive || isStandby) return;
 
   // Handle asynchronous URL availability and subsequent page load updates
@@ -323,6 +347,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
 // 3. Window Focus Changed (User brought Chrome into focus)
 chrome.windows.onFocusChanged.addListener((windowId) => {
+  ensureNativeConnection();
   if (!isMonitoringActive || isStandby) return;
 
   if (windowId !== chrome.windows.WINDOW_ID_NONE) {
@@ -330,6 +355,19 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
     queryAndSendActiveTab('onFocusChanged');
   }
 });
+
+// 4. Service Worker Lifecycle Hooks (reconnect cleanly on Chrome startup or extension install/update)
+if (chrome.runtime && chrome.runtime.onStartup) {
+  chrome.runtime.onStartup.addListener(() => {
+    ensureNativeConnection();
+  });
+}
+
+if (chrome.runtime && chrome.runtime.onInstalled) {
+  chrome.runtime.onInstalled.addListener(() => {
+    ensureNativeConnection();
+  });
+}
 
 // Initialize connection on startup
 connectNativeHost();

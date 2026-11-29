@@ -140,9 +140,13 @@ describe('ResumeCue Production QA Verification Suite', () => {
       expect(existsSync(configPath)).toBe(true)
       const content = readFileSync(configPath, 'utf-8')
 
-      // App identity
+      // App identity & display branding
       expect(content).toContain('appId: com.resumecue.app')
-      expect(content).toContain('productName: ResumeCue')
+      expect(content).toContain('productName: RezPad')
+      expect(content).toContain('shortcutName: RezPad')
+      expect(content).toContain('uninstallDisplayName: RezPad')
+      expect(content).toContain('artifactName: RezPad-${version}-setup.${ext}')
+      expect(content).toContain('executableName: resumecue')
 
       // NSIS packaging
       expect(content).toContain('target: nsis')
@@ -151,6 +155,23 @@ describe('ResumeCue Production QA Verification Suite', () => {
 
       // User data preservation
       expect(content).toContain('deleteAppDataOnUninstall: false')
+
+      // Pinned userData compatibility check & single-instance lock in main entrypoint
+      const mainIndexContent = readFileSync(resolve(__dirname, '../src/main/index.ts'), 'utf-8')
+      const lines = mainIndexContent.split(/\r?\n/)
+      expect(lines[0]).toContain("./utils/appPaths")
+      expect(mainIndexContent).toContain('requestSingleInstanceLock')
+      expect(mainIndexContent).toContain("second-instance")
+      expect(mainIndexContent).not.toContain("'Access-Control-Allow-Origin': '*'")
+
+      // Chrome Extension manifest branding & preserved key
+      const chromeManifest = JSON.parse(
+        readFileSync(resolve(__dirname, '../../extensions/chrome/manifest.json'), 'utf-8')
+      ) as { name?: string; action?: { default_title?: string }; key?: string }
+      expect(chromeManifest.name).toBe('RezPad Companion')
+      expect(chromeManifest.action?.default_title).toBe('RezPad Companion')
+      expect(typeof chromeManifest.key).toBe('string')
+      expect(chromeManifest.key!.length).toBeGreaterThan(100)
 
       // Extra resources
       expect(content).toContain('from: native-host')
@@ -410,10 +431,10 @@ describe('ResumeCue Production QA Verification Suite', () => {
       // Verify menu structure
       expect(tray.contextMenu).toBeDefined()
       const labels = tray.contextMenu?.template.map((i: { label?: string }) => i.label) ?? []
-      expect(labels).toContain('Open Reflow')
+      expect(labels).toContain('Open RezPad')
       expect(labels).toContain('Monitoring: OFF')
       expect(labels).toContain('Start Monitoring')
-      expect(labels).toContain('Quit Reflow')
+      expect(labels).toContain('Quit RezPad')
     })
 
     it('updates tray tooltip and menu when monitoring status changes', () => {

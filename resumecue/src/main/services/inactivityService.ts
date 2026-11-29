@@ -221,7 +221,7 @@ export class InactivityService {
         idleTime = powerMonitor.getSystemIdleTime()
       }
     } catch (err) {
-      console.warn('[ResumeCue InactivityService] Failed to get system idle time:', err)
+      console.warn('[RezPad InactivityService] Failed to get system idle time:', err)
       return
     }
 
@@ -432,7 +432,7 @@ export class InactivityService {
         powerMonitor.on('resume', this._boundOnResume)
       }
     } catch (err) {
-      console.warn('[ResumeCue InactivityService] PowerMonitor listener attach warning:', err)
+      console.warn('[RezPad InactivityService] PowerMonitor listener attach warning:', err)
     }
   }
 
@@ -445,7 +445,7 @@ export class InactivityService {
         powerMonitor.removeListener('resume', this._boundOnResume)
       }
     } catch (err) {
-      console.warn('[ResumeCue InactivityService] PowerMonitor listener detach warning:', err)
+      console.warn('[RezPad InactivityService] PowerMonitor listener detach warning:', err)
     }
   }
 }

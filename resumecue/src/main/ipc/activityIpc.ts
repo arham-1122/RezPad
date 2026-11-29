@@ -85,6 +85,8 @@ export function validateActivityFilter(payload: unknown): ActivityFilter | undef
  */
 export { validateActivityFilter as validateActivityQuery }
 
+let unsubscribeActivityStatus: (() => void) | null = null
+
 /**
  * Registers all IPC handlers for Windows Activity Monitoring and Chrome Extension sessions.
  */
@@ -161,10 +163,13 @@ export function registerActivityIpc(): void {
     }
   )
 
-  // Broadcast activity status updates to all active Electron windows
-  activityService.onStatusChange((status: ActivityStatus) => {
+  // Broadcast activity status updates to all active Electron windows (idempotent listener)
+  if (unsubscribeActivityStatus) {
+    unsubscribeActivityStatus()
+  }
+  unsubscribeActivityStatus = activityService.onStatusChange((status: ActivityStatus) => {
     for (const win of BrowserWindow.getAllWindows()) {
-      if (!win.isDestroyed()) {
+      if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
         win.webContents.send(IPC_CHANNELS.ON_ACTIVITY_UPDATED, status)
         win.webContents.send(IPC_CHANNELS.ON_EXTENSION_STATUS_CHANGED, status.isExtensionConnected)
       }

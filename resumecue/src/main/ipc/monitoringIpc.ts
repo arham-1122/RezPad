@@ -15,10 +15,24 @@ export function validateBooleanPayload(payload: unknown): boolean {
   return payload
 }
 
+let unsubscribeMonitoringStatus: (() => void) | null = null
+
 /**
  * Registers all secure IPC handlers for the main process.
  */
 export function registerMonitoringIpc(): void {
+  // Ensure tray/backup/lifecycle monitoring transitions sync to all renderer windows
+  if (unsubscribeMonitoringStatus) {
+    unsubscribeMonitoringStatus()
+  }
+  unsubscribeMonitoringStatus = monitoringService.onStatusChange((status) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(IPC_CHANNELS.ON_MONITORING_STATUS_CHANGED, status)
+      }
+    }
+  })
+
   // Query current monitoring status
   ipcMain.handle(
     IPC_CHANNELS.GET_MONITORING_STATUS,
@@ -34,18 +48,7 @@ export function registerMonitoringIpc(): void {
     (event, payload: unknown): MonitoringStatus => {
       assertTrustedIpcSender(event)
       const enabled = validateBooleanPayload(payload)
-      const newStatus = enabled
-        ? monitoringService.startMonitoring()
-        : monitoringService.stopMonitoring()
-
-      // Broadcast the state change to all active renderer windows
-      for (const window of BrowserWindow.getAllWindows()) {
-        if (!window.isDestroyed()) {
-          window.webContents.send(IPC_CHANNELS.ON_MONITORING_STATUS_CHANGED, newStatus)
-        }
-      }
-
-      return newStatus
+      return enabled ? monitoringService.startMonitoring() : monitoringService.stopMonitoring()
     }
   )
 
@@ -55,7 +58,7 @@ export function registerMonitoringIpc(): void {
     (event): AppInfo => {
       assertTrustedIpcSender(event)
       return {
-        name: 'Reflow',
+        name: 'RezPad',
         version: app.getVersion() || '1.0.0',
         electronVersion: process.versions.electron || 'unknown',
         chromeVersion: process.versions.chrome || 'unknown',

@@ -1,6 +1,4 @@
-import { app } from 'electron'
 import { join, resolve, normalize, relative, isAbsolute } from 'path'
-import { homedir } from 'os'
 import {
   existsSync,
   mkdirSync,
@@ -21,6 +19,7 @@ import {
 import { AttachmentRepository } from '../database/attachmentRepository'
 import { getDatabaseManager } from '../database/db'
 import { IMonitoringService, monitoringService } from './monitoringService'
+import { resolveUserDataDir } from '../utils/appPaths'
 
 export const MAX_AUDIO_BYTES = 50 * 1024 * 1024 // 50 MB
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024 // 25 MB
@@ -89,15 +88,7 @@ export class AttachmentService {
     if (customBaseDir) {
       this._baseDir = customBaseDir
     } else {
-      let userDataDir: string
-      if (app && typeof app.getPath === 'function') {
-        userDataDir = app.getPath('userData')
-      } else if (process.env.APPDATA) {
-        userDataDir = join(process.env.APPDATA, 'resumecue')
-      } else {
-        userDataDir = join(homedir(), '.resumecue')
-      }
-      this._baseDir = join(userDataDir, 'attachments')
+      this._baseDir = join(resolveUserDataDir(), 'attachments')
     }
 
     this._audioDir = join(this._baseDir, 'audio')
@@ -208,16 +199,16 @@ export class AttachmentService {
     }
 
     // Strip optional data URL prefix if provided (e.g. "data:image/png;base64,")
-    const cleanBase64 = input.dataBase64.includes(',')
-      ? input.dataBase64.split(',')[1]
+    const rawPayload = input.dataBase64.includes(',')
+      ? input.dataBase64.split(',').slice(1).join(',')
       : input.dataBase64
+    const cleanBase64 = rawPayload.replace(/\s+/g, '')
 
-    let buffer: Buffer
-    try {
-      buffer = Buffer.from(cleanBase64, 'base64')
-    } catch {
+    if (!cleanBase64 || cleanBase64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleanBase64)) {
       throw new Error('Invalid base64 payload provided for attachment')
     }
+
+    const buffer = Buffer.from(cleanBase64, 'base64')
 
     if (buffer.length === 0) {
       throw new Error('Attachment payload is empty (0 bytes)')
@@ -229,7 +220,7 @@ export class AttachmentService {
       throw new Error(`Attachment exceeds maximum allowable size of ${maxMb}MB (received ${buffer.length} bytes)`)
     }
 
-    // Binary file signature (magic bytes) validation
+    // Binary file signature (magic bytes) validation — enforced identically in test and production
     this.validateMagicBytes(buffer, baseMime)
 
     const subDir = input.type === 'audio' ? 'audio' : 'screenshots'
@@ -239,15 +230,13 @@ export class AttachmentService {
   }
 
   /**
-   * Validates binary container magic bytes to prevent mislabeled executable payloads.
+   * Validates binary container magic bytes for all supported audio & image MIME types
+   * to prevent truncated, malformed, or mislabeled executable payloads.
    */
-  public validateMagicBytes(buffer: Buffer, baseMime: string, forceCheck = false): void {
-    if (buffer.length < 4) return
-
-    // In unit test environment, bypass magic byte validation for mock text strings
-    // unless forceCheck is explicitly enabled (e.g. for security test cases).
-    if ((process.env.NODE_ENV === 'test' || process.env.VITEST) && !forceCheck) {
-      return
+  public validateMagicBytes(buffer: Buffer, baseMime: string, _forceCheck = false): void {
+    void _forceCheck
+    if (!buffer || buffer.length === 0) {
+      throw new Error('Invalid attachment binary: payload cannot be empty')
     }
 
     if (baseMime === 'image/png') {
@@ -256,12 +245,16 @@ export class AttachmentService {
         buffer[0] !== 0x89 ||
         buffer[1] !== 0x50 ||
         buffer[2] !== 0x4e ||
-        buffer[3] !== 0x47
+        buffer[3] !== 0x47 ||
+        buffer[4] !== 0x0d ||
+        buffer[5] !== 0x0a ||
+        buffer[6] !== 0x1a ||
+        buffer[7] !== 0x0a
       ) {
         throw new Error('Invalid image binary: file header does not match PNG signature')
       }
     } else if (baseMime === 'image/jpeg') {
-      if (buffer[0] !== 0xff || buffer[1] !== 0xd8 || buffer[2] !== 0xff) {
+      if (buffer.length < 3 || buffer[0] !== 0xff || buffer[1] !== 0xd8 || buffer[2] !== 0xff) {
         throw new Error('Invalid image binary: file header does not match JPEG signature')
       }
     } else if (baseMime === 'image/webp') {
@@ -274,6 +267,7 @@ export class AttachmentService {
       }
     } else if (baseMime === 'audio/webm') {
       if (
+        buffer.length < 4 ||
         buffer[0] !== 0x1a ||
         buffer[1] !== 0x45 ||
         buffer[2] !== 0xdf ||
@@ -282,15 +276,46 @@ export class AttachmentService {
         throw new Error('Invalid audio binary: file header does not match WebM EBML signature')
       }
     } else if (baseMime === 'audio/wav') {
-      const header = buffer.subarray(0, 4).toString('ascii')
-      if (header !== 'RIFF') {
-        throw new Error('Invalid audio binary: file header does not match WAV RIFF signature')
+      if (
+        buffer.length < 12 ||
+        buffer.subarray(0, 4).toString('ascii') !== 'RIFF' ||
+        buffer.subarray(8, 12).toString('ascii') !== 'WAVE'
+      ) {
+        throw new Error('Invalid audio binary: file header does not match WAV RIFF/WAVE signature')
       }
     } else if (baseMime === 'audio/ogg') {
-      const header = buffer.subarray(0, 4).toString('ascii')
-      if (header !== 'OggS') {
+      if (buffer.length < 4 || buffer.subarray(0, 4).toString('ascii') !== 'OggS') {
         throw new Error('Invalid audio binary: file header does not match Ogg signature')
       }
+    } else if (baseMime === 'audio/mp4') {
+      if (buffer.length < 8 || buffer.subarray(4, 8).toString('ascii') !== 'ftyp') {
+        throw new Error('Invalid audio binary: file header does not match MP4 ftyp container signature')
+      }
+    } else if (baseMime === 'audio/aac') {
+      const isAdif = buffer.length >= 4 && buffer.subarray(0, 4).toString('ascii') === 'ADIF'
+      // ADTS sync: 12-bit 0xFFF syncword + layer bits == 00 (distinguishes AAC ADTS from MP3 frames)
+      const isAdts =
+        buffer.length >= 2 &&
+        buffer[0] === 0xff &&
+        (buffer[1] & 0xf0) === 0xf0 &&
+        (buffer[1] & 0x06) === 0x00
+      if (!isAdif && !isAdts) {
+        throw new Error('Invalid audio binary: file header does not match AAC ADTS/ADIF signature')
+      }
+    } else if (baseMime === 'audio/mpeg') {
+      const isId3 = buffer.length >= 3 && buffer.subarray(0, 3).toString('ascii') === 'ID3'
+      // MPEG audio sync: 11-bit 0x7FF syncword + valid MPEG version (!= 01) + valid layer (!= 00)
+      const isMpegFrame =
+        buffer.length >= 2 &&
+        buffer[0] === 0xff &&
+        (buffer[1] & 0xe0) === 0xe0 &&
+        (buffer[1] & 0x18) !== 0x08 &&
+        (buffer[1] & 0x06) !== 0x00
+      if (!isId3 && !isMpegFrame) {
+        throw new Error('Invalid audio binary: file header does not match MPEG/ID3 audio signature')
+      }
+    } else {
+      throw new Error(`Unsupported binary MIME signature validation: "${baseMime}"`)
     }
   }
 

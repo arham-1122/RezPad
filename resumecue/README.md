@@ -1,8 +1,8 @@
-# Reflow — Pick Up Where You Left Off
+# RezPad — Pick Up Where You Left Off
 
-Reflow (packaged as `ResumeCue` for seamless Windows upgrade and local-data compatibility) is a privacy-first, 100% local-only Windows desktop productivity and context-recovery application.
+RezPad (using legacy compatibility identifiers `com.resumecue.app`, `resumecue.exe`, and `%APPDATA%\ResumeCue\` for seamless Windows upgrades and local-data preservation) is a privacy-first, 100% local-only Windows desktop productivity and context-recovery application.
 
-After meetings, lock screens, or interruptions, Reflow helps you recover what you were working on—your active desktop applications, browser tabs, work sessions, and manual checkpoints—without cloud sync, user accounts, telemetry, or AI services.
+After meetings, lock screens, or interruptions, RezPad helps you recover what you were working on—your active desktop applications, browser tabs, work sessions, and manual checkpoints—without cloud sync, user accounts, telemetry, or AI services.
 
 ---
 
@@ -133,4 +133,4 @@ npm run build:win
 
 ## Release Notes
 
-- **Reflow v1.0.0:** Completed Reflow identity refresh, M10 Phase A.1 generation-aware single-flight active-window polling and fail-closed Chrome foreground authorization (`CHROME` / `NON_CHROME` / `UNKNOWN`), Reflow self-window exclusion with authorization revocation, IPC sender origin validation, away/lock capture gating and overlay cleanup, atomic backup attachment replacement cleanup, and Windows NSIS native messaging manifest path configuration.
+- **RezPad v1.0.0:** Completed RezPad product branding across the desktop app, Windows NSIS installer (`RezPad-1.0.0-setup.exe`), and RezPad Companion Chrome extension while preserving all legacy ResumeCue/Reflow storage (`%APPDATA%\ResumeCue\`), `.rcbackup` compatibility, M10 Phase A.1 generation-aware single-flight active-window polling and fail-closed Chrome foreground authorization (`CHROME` / `NON_CHROME` / `UNKNOWN`), RezPad/Reflow/ResumeCue self-window exclusion with authorization revocation, IPC sender origin validation, away/lock capture gating and overlay cleanup, atomic backup attachment replacement cleanup, and Windows NSIS native messaging manifest path configuration.

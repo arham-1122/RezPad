@@ -826,7 +826,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
                 <div className="empty-state-desc">
                   {searchQuery
                     ? `No sessions matched the query "${searchQuery}". Clear search or adjust filter.`
-                    : 'When monitoring is active, Reflow automatically logs your active Windows applications and Chrome tabs here as you switch between tasks.'}
+                    : 'When monitoring is active, RezPad automatically logs your active Windows applications and Chrome tabs here as you switch between tasks.'}
                 </div>
               </div>
             ) : (

@@ -338,7 +338,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
 
           <div className="box-footer">
             <span className="empty-checkpoint-notice">
-              Local record only — Reflow never executes desktop binaries automatically.
+              Local record only — RezPad never executes desktop binaries automatically.
             </span>
           </div>
         </div>

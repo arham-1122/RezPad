@@ -2,7 +2,7 @@ import { BrowserWindow, IpcMainInvokeEvent } from 'electron'
 
 /**
  * Verifies that an incoming IPC invoke request originates from a live, local
- * Reflow renderer window rather than an external or navigated remote origin.
+ * RezPad renderer window rather than an external or navigated remote origin.
  * In unit tests where handlers are invoked directly with null/mock events,
  * sender checks are skipped when no WebContents sender object is present.
  */

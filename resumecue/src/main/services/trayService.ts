@@ -10,6 +10,7 @@ export class TrayService {
   private _monitoring: IMonitoringService
   private _isQuitting: boolean = false
   private _customPrefsRepo: PreferencesRepository | null = null
+  private _unsubscribeMonitoring: (() => void) | null = null
 
   constructor(
     getWindow: () => BrowserWindow | null,
@@ -21,7 +22,7 @@ export class TrayService {
     this._customPrefsRepo = customPrefsRepo || null
 
     // Update tray menu and tooltip whenever monitoring status changes
-    this._monitoring.onStatusChange(() => {
+    this._unsubscribeMonitoring = this._monitoring.onStatusChange(() => {
       this.updateTray()
     })
   }
@@ -44,7 +45,7 @@ export class TrayService {
     const icon = this.createTrayIcon()
     this._tray = new Tray(icon)
 
-    this._tray.setToolTip('Reflow — Context Recovery (Monitoring: OFF)')
+    this._tray.setToolTip('RezPad — Context Recovery (Monitoring: OFF)')
 
     this._tray.on('double-click', () => {
       this.showMainWindow()
@@ -66,11 +67,11 @@ export class TrayService {
     const isMonitoring = this._monitoring.isMonitoringActive()
     const statusText = isMonitoring ? 'Monitoring: ACTIVE' : 'Monitoring: OFF'
 
-    this._tray.setToolTip(`Reflow — Context Recovery (${statusText})`)
+    this._tray.setToolTip(`RezPad — Context Recovery (${statusText})`)
 
     const contextMenu = Menu.buildFromTemplate([
       {
-        label: 'Open Reflow',
+        label: 'Open RezPad',
         click: () => this.showMainWindow()
       },
       { type: 'separator' },
@@ -90,7 +91,7 @@ export class TrayService {
       },
       { type: 'separator' },
       {
-        label: 'Quit Reflow',
+        label: 'Quit RezPad',
         click: () => {
           this._isQuitting = true
           this._monitoring.stopMonitoring()
@@ -128,10 +129,10 @@ export class TrayService {
         buttons: ['Keep in System Tray', 'Stop Monitoring & Quit', 'Cancel'],
         defaultId: closeToTray ? 0 : 1,
         cancelId: 2,
-        title: 'Reflow Monitoring Active',
+        title: 'RezPad Monitoring Active',
         message: 'Monitoring is currently active.',
         detail:
-          'Would you like to keep Reflow running in the background system tray, or stop monitoring and quit the application?'
+          'Would you like to keep RezPad running in the background system tray, or stop monitoring and quit the application?'
       })
 
       if (choice === 0) {
@@ -172,6 +173,10 @@ export class TrayService {
   }
 
   public destroy(): void {
+    if (this._unsubscribeMonitoring) {
+      this._unsubscribeMonitoring()
+      this._unsubscribeMonitoring = null
+    }
     if (this._tray) {
       this._tray.destroy()
       this._tray = null

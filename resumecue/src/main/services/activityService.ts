@@ -207,7 +207,7 @@ export class ActivityService {
   public setExtensionConnected(connected: boolean): void {
     if (this._isExtensionConnected !== connected) {
       this._isExtensionConnected = connected
-      console.log(`[ResumeCue ActivityService] Extension transport status changed: connected=${connected}`)
+      console.log(`[RezPad ActivityService] Extension transport status changed: connected=${connected}`)
       if (!connected) {
         this.clearStagedState()
         this._hasReceivedBrowserActivity = false
@@ -269,9 +269,9 @@ export class ActivityService {
   }
 
   /**
-   * Handles Reflow's own application window coming into foreground:
+   * Handles RezPad's own application window coming into foreground:
    * - Revokes Chrome authorization and sets foregroundAuth to UNKNOWN.
-   * - Does not create a desktop session for Reflow itself.
+   * - Does not create a desktop session for RezPad itself.
    * - Finalizes any open desktop & browser sessions at the verified poll timestamp.
    * - Discards staged browser activity only if it matches the captured poll-start revision.
    */
@@ -444,7 +444,7 @@ export class ActivityService {
         revision: this._stagedRevision
       }
       console.log(
-        `[ResumeCue ActivityService] Staged browser event (auth=${this._foregroundAuth}): "${(data.tabTitle || '').substring(0, 30)}"`
+        `[RezPad ActivityService] Staged browser event (auth=${this._foregroundAuth}): "${(data.tabTitle || '').substring(0, 30)}"`
       )
 
       if (this._pollTrigger) {
@@ -550,7 +550,7 @@ export class ActivityService {
     this._hasReceivedBrowserActivity = true
     this._currentBrowserSession = session
     console.log(
-      `[ResumeCue ActivityService] Saved browser session to SQLite: id=${session.id}, title="${(session.tabTitle || '').substring(0, 30)}"`
+      `[RezPad ActivityService] Saved browser session to SQLite: id=${session.id}, title="${(session.tabTitle || '').substring(0, 30)}"`
     )
     this.notifyListeners()
     return session

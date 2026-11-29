@@ -1,9 +1,8 @@
 import Database from 'better-sqlite3'
-import { app } from 'electron'
 import { join } from 'path'
-import { homedir } from 'os'
 import { mkdirSync } from 'fs'
 import { runMigrations } from './migrations'
+import { resolveUserDataDir } from '../utils/appPaths'
 
 export class DatabaseManager {
   private _db: Database.Database | null = null
@@ -13,17 +12,9 @@ export class DatabaseManager {
     if (customPath) {
       this._dbPath = customPath
     } else {
-      // Must be created inside Electron's app.getPath('userData') directory.
+      // Must be created inside pinned userData directory (%APPDATA%\ResumeCue on Windows).
       // Never store user data inside the source-code project directory.
-      let userDataDir: string
-      if (app && typeof app.getPath === 'function') {
-        userDataDir = app.getPath('userData')
-      } else if (process.env.APPDATA) {
-        userDataDir = join(process.env.APPDATA, 'resumecue')
-      } else {
-        userDataDir = join(homedir(), '.resumecue')
-      }
-
+      const userDataDir = resolveUserDataDir()
       mkdirSync(userDataDir, { recursive: true })
       this._dbPath = join(userDataDir, 'resumecue.db')
     }

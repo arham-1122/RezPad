@@ -95,7 +95,7 @@ export class ScreenshotService {
     }
   }
 
-  public openOverlayWindow(targetDisplay: Electron.Display): BrowserWindow {
+  public openOverlayWindow(targetDisplay: Electron.Display, sessionId?: string): BrowserWindow {
     if (this._overlayWindow && !this._overlayWindow.isDestroyed()) {
       this._overlayWindow.removeAllListeners('closed')
       this._overlayWindow.close()
@@ -126,7 +126,18 @@ export class ScreenshotService {
       }
     })
 
+    const ownedOverlay = overlay
+    const ownedSessionId = sessionId ?? null
+    this._overlayWindow = overlay
+
     overlay.on('closed', () => {
+      // Ownership guard: closing an older overlay must never clear a newer capture session
+      if (this._overlayWindow !== ownedOverlay) {
+        return
+      }
+      if (ownedSessionId) {
+        this._regionSessions.delete(ownedSessionId)
+      }
       this._overlayWindow = null
       this._isCapturingRegion = false
       this._activeSessionInfo = null
@@ -174,7 +185,6 @@ export class ScreenshotService {
 
     overlay.show()
     overlay.focus()
-    this._overlayWindow = overlay
     return overlay
   }
 
@@ -310,6 +320,7 @@ export class ScreenshotService {
 
       const mainWindow = this._getMainWindow ? this._getMainWindow() : null
       let mainWindowWasVisible = false
+      let createdSessionId: string | null = null
 
       try {
         // Hide the main application window so the desktop and underlying applications are completely unobstructed
@@ -361,6 +372,7 @@ export class ScreenshotService {
         }
 
         const sessionId = randomUUID()
+        createdSessionId = sessionId
         const session: RegionCaptureSession = {
           sessionId,
           sourceImage: matchingSource.thumbnail,
@@ -390,12 +402,15 @@ export class ScreenshotService {
 
         // Open transparent full-screen selection overlay window if window getter is available
         if (this._getMainWindow && typeof BrowserWindow === 'function') {
-          this.openOverlayWindow(targetDisplay)
+          this.openOverlayWindow(targetDisplay, sessionId)
         }
 
         return sessionInfo
       } catch (err) {
-        // Guarantee Reflow is never left hidden on capture, compositor, or overlay creation failure
+        if (createdSessionId) {
+          this._regionSessions.delete(createdSessionId)
+        }
+        // Guarantee RezPad is never left hidden on capture, compositor, or overlay creation failure
         if (
           mainWindowWasVisible ||
           (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible())
@@ -535,11 +550,14 @@ export class ScreenshotService {
 
   /**
    * Cleans up all active in-memory region sessions immediately.
+   * Pass skipRestore=true during app shutdown so the main window is not shown during quit.
    */
-  public clearAllRegionSessions(): void {
+  public clearAllRegionSessions(skipRestore: boolean = false): void {
     this._regionSessions.clear()
     this.closeOverlayWindow()
-    this.restoreMainWindow()
+    if (!skipRestore) {
+      this.restoreMainWindow()
+    }
   }
 
   /**

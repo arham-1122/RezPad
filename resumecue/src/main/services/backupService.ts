@@ -16,7 +16,9 @@ import Database from 'better-sqlite3'
 import { BackupExportResult, BackupRestoreResult } from '../../shared/types'
 import { getDatabaseManager } from '../database/db'
 import { runMigrations } from '../database/migrations'
+import { PreferencesRepository } from '../database/preferencesRepository'
 import { monitoringService } from './monitoringService'
+import { inactivityService } from './inactivityService'
 
 export const MAX_BACKUP_COMPRESSED_BYTES = 500 * 1024 * 1024 // 500 MB
 export const MAX_BACKUP_UNCOMPRESSED_BYTES = 1024 * 1024 * 1024 // 1 GB
@@ -112,13 +114,13 @@ export class BackupService {
    */
   public async exportBackup(): Promise<BackupExportResult> {
     const win = this._getWindow()
-    const defaultFilename = `reflow-backup-${new Date().toISOString().slice(0, 10)}.rcbackup`
+    const defaultFilename = `rezpad-backup-${new Date().toISOString().slice(0, 10)}.rcbackup`
 
     const saveDialogOptions = {
-      title: 'Export Reflow Data Backup',
+      title: 'Export RezPad Data Backup',
       defaultPath: defaultFilename,
       filters: [
-        { name: 'Reflow / ResumeCue Backup (*.rcbackup)', extensions: ['rcbackup'] }
+        { name: 'RezPad Backup (*.rcbackup)', extensions: ['rcbackup'] }
       ]
     }
     const saveResult = win
@@ -171,7 +173,7 @@ export class BackupService {
 
       const payload: BackupPayload = {
         manifest: {
-          appName: 'Reflow',
+          appName: 'RezPad',
           appVersion: (app && typeof app.getVersion === 'function' ? app.getVersion() : '1.0.0'),
           schemaVersion: 5,
           exportedAt: new Date().toISOString(),
@@ -219,7 +221,7 @@ export class BackupService {
       title: 'Select Backup File to Restore',
       properties: ['openFile'],
       filters: [
-        { name: 'Reflow / ResumeCue Backup (*.rcbackup)', extensions: ['rcbackup'] }
+        { name: 'RezPad / Legacy Backup (*.rcbackup)', extensions: ['rcbackup'] }
       ]
     }
     const openResult = win
@@ -266,17 +268,19 @@ export class BackupService {
       const decompressed = decompressedBuffer.toString('utf-8')
       const payload = JSON.parse(decompressed) as BackupPayload
 
-      // 3. Validate manifest: accept both 'Reflow' and legacy 'ResumeCue'
+      // 3. Validate manifest: accept 'RezPad' and legacy 'Reflow' / 'ResumeCue'
       if (
         !payload.manifest ||
-        (payload.manifest.appName !== 'Reflow' && payload.manifest.appName !== 'ResumeCue')
+        (payload.manifest.appName !== 'RezPad' &&
+          payload.manifest.appName !== 'Reflow' &&
+          payload.manifest.appName !== 'ResumeCue')
       ) {
         return {
           success: false,
           checkpointsRestored: 0,
           activitiesRestored: 0,
           attachmentsRestored: 0,
-          error: 'Invalid backup file: not a recognized Reflow or ResumeCue archive.'
+          error: 'Invalid backup file: not a recognized RezPad, Reflow, or ResumeCue archive.'
         }
       }
 
@@ -386,7 +390,7 @@ export class BackupService {
           } catch {
             // Malicious or invalid path traversal - safely skip this attachment
             console.warn(
-              `[Reflow BackupService] Skipping attachment with unsafe path: ${att.relativePath}`
+              `[RezPad BackupService] Skipping attachment with unsafe path: ${att.relativePath}`
             )
             continue
           }
@@ -395,7 +399,7 @@ export class BackupService {
 
           if (attBuffer.length > MAX_SINGLE_ATTACHMENT_BYTES) {
             console.warn(
-              `[Reflow BackupService] Skipping oversized attachment: ${att.relativePath}`
+              `[RezPad BackupService] Skipping oversized attachment: ${att.relativePath}`
             )
             continue
           }
@@ -404,7 +408,7 @@ export class BackupService {
             const actualAttHash = createHash('sha256').update(attBuffer).digest('hex')
             if (actualAttHash !== att.sha256) {
               console.warn(
-                `[Reflow BackupService] Skipping attachment with hash mismatch: ${att.relativePath}`
+                `[RezPad BackupService] Skipping attachment with hash mismatch: ${att.relativePath}`
               )
               continue
             }
@@ -526,7 +530,14 @@ export class BackupService {
 
         // Re-initialize database manager (or run migrations on custom DB path)
         if (!this._customDbPath) {
-          getDatabaseManager().initialize()
+          const restoredDb = getDatabaseManager().initialize()
+          try {
+            const prefsRepo = new PreferencesRepository(restoredDb)
+            const thresholdMs = prefsRepo.getPreference<number>('inactivityThresholdMs', 300000)
+            inactivityService.setThresholdSeconds(thresholdMs / 1000)
+          } catch (prefsErr) {
+            console.warn('Failed to reload inactivity threshold after restore:', prefsErr)
+          }
         } else {
           try {
             const restoredDb = new Database(dbPath)

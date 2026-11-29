@@ -1,4 +1,4 @@
-# Reflow (ResumeCue) — 100-User Scalability, Performance & Reliability Readiness Report
+# RezPad (formerly Reflow / ResumeCue) — 100-User Scalability, Performance & Reliability Readiness Report
 **Document Version**: 1.0.0  
 **Milestone**: Milestone 6 — First-100-Users Readiness  
 **Target Release**: v1.0.0 Windows x64  
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Verdict
 
-Reflow (formerly ResumeCue) is a privacy-first, zero-cloud Windows desktop application designed to recover working context after interruptions. 
+RezPad (formerly Reflow / ResumeCue) is a privacy-first, zero-cloud Windows desktop application designed to recover working context after interruptions. 
 
 As part of **Milestone 6**, the application was subjected to architectural hardening, end-to-end security refactoring, and a comprehensive 100-user scalability benchmark simulating 6–12 months of high-density real-world productivity tracking:
 - **100,000 activity sessions** (desktop foreground windows and browser tabs).
@@ -95,7 +95,7 @@ The benchmark suite (`test/benchmarks/scalability.bench.ts`) executed end-to-end
 
 ### 4.4 Chrome Native Messaging Standby Gate
 - Inactivity detection (`InactivityService`) monitors user presence (`active`, `idle`, `locked`, `suspended`).
-- When the screen locks or the system is idle beyond the configured threshold, Reflow enters standby mode and transmits `MONITORING_STANDBY: true` to the Chrome extension.
+- When the screen locks or the system is idle beyond the configured threshold, RezPad enters standby mode and transmits `MONITORING_STANDBY: true` to the Chrome extension.
 - Chrome service worker stops querying tabs, and `NativeHostBridge` rejects incoming `TAB_ACTIVITY` messages while in standby, guaranteeing zero tracking while away.
 
 ### 4.5 File Traversal & Binary Magic Byte Security
@@ -130,5 +130,5 @@ The benchmark suite (`test/benchmarks/scalability.bench.ts`) executed end-to-end
 
 ## 6. Conclusion
 
-Reflow is fully hardened, scalable, and resilient for deployment to its first 100 active Windows users. The local-first SQLite architecture with WAL mode and atomic filesystem staging provides enterprise-grade data integrity and microsecond-level UI responsiveness without requiring any server infrastructure.
+RezPad is fully hardened, scalable, and resilient for deployment to its first 100 active Windows users. The local-first SQLite architecture with WAL mode and atomic filesystem staging provides enterprise-grade data integrity and microsecond-level UI responsiveness without requiring any server infrastructure.
 

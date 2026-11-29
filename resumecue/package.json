@@ -1,10 +1,10 @@
 {
   "name": "resumecue",
   "version": "1.0.0",
-  "description": "An Electron application with React and TypeScript",
+  "description": "RezPad — Privacy-first, local-only Windows desktop productivity and context-recovery application",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "RezPad Contributors",
+  "homepage": "https://github.com/arham-1122/RezPad",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",

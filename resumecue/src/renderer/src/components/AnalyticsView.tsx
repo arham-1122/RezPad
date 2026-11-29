@@ -267,7 +267,7 @@ export const AnalyticsView: React.FC = () => {
           <div className="empty-state-box" style={{ padding: 'var(--space-4)' }}>
             <div className="empty-state-title">No daily history yet</div>
             <div className="empty-state-text">
-              Daily aggregates will appear automatically as you work with Reflow.
+              Daily aggregates will appear automatically as you work with RezPad.
             </div>
           </div>
         )}

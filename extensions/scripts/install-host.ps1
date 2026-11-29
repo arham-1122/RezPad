@@ -1,4 +1,4 @@
-# ResumeCue Native Messaging Host Installer for Windows
+# RezPad Chrome Native Messaging Host Installer for Windows
 # Registers the host manifest in HKCU for Google Chrome
 
 $ErrorActionPreference = "Stop"
@@ -29,7 +29,7 @@ if (-not $hostDir) {
 $hostExe = [System.IO.Path]::GetFullPath((Join-Path $hostDir "resumecue-host.exe"))
 $manifestFile = [System.IO.Path]::GetFullPath((Join-Path $hostDir "com.resumecue.native_host.json"))
 
-Write-Host "ResumeCue: Registering Chrome Native Messaging Host..." -ForegroundColor Cyan
+Write-Host "RezPad: Registering Chrome Native Messaging Host..." -ForegroundColor Cyan
 
 # 1. Compile host executable if not present
 if (-not (Test-Path $hostExe)) {

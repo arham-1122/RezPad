@@ -1,3 +1,4 @@
+import './utils/appPaths'
 import { app, shell, BrowserWindow, protocol } from 'electron'
 import { join } from 'path'
 import { existsSync, readFileSync } from 'fs'
@@ -13,6 +14,7 @@ import { activityService } from './services/activityService'
 import { windowsTrackerService } from './services/windowsTrackerService'
 import { nativeHostBridge } from './services/nativeHostBridge'
 import { attachmentService } from './services/attachmentService'
+import { screenshotService } from './services/screenshotService'
 import { getShortcutService } from './services/shortcutService'
 import { inactivityService } from './services/inactivityService'
 import { ContextRecoveryService } from './services/contextRecoveryService'
@@ -42,6 +44,26 @@ let mainWindowInstance: BrowserWindow | null = null
 let trayServiceInstance: TrayService | null = null
 let recoveryServiceInstance: ContextRecoveryService | null = null
 
+// Enforce single running desktop instance so tray restores focus instead of colliding on SQLite/Named Pipe
+const hasSingleInstanceLock = app.requestSingleInstanceLock()
+if (!hasSingleInstanceLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindowInstance && !mainWindowInstance.isDestroyed()) {
+      if (mainWindowInstance.isMinimized()) {
+        mainWindowInstance.restore()
+      }
+      if (!mainWindowInstance.isVisible()) {
+        mainWindowInstance.show()
+      }
+      mainWindowInstance.focus()
+    } else if (app.isReady()) {
+      createWindow()
+    }
+  })
+}
+
 function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
     width: 1120,
@@ -49,7 +71,7 @@ function createWindow(): BrowserWindow {
     minWidth: 940,
     minHeight: 650,
     show: false,
-    title: 'Reflow',
+    title: 'RezPad',
     backgroundColor: '#0F0F10',
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -118,7 +140,8 @@ function createWindow(): BrowserWindow {
 }
 
 // App lifecycle
-app.whenReady().then(() => {
+if (hasSingleInstanceLock) {
+  app.whenReady().then(() => {
   // Set app user model id for Windows notifications
   electronApp.setAppUserModelId('com.resumecue.app')
 
@@ -154,7 +177,6 @@ app.whenReady().then(() => {
         headers: {
           'Content-Type': fileInfo.mimeType,
           'Content-Length': fileBuffer.length.toString(),
-          'Access-Control-Allow-Origin': '*',
           'Cache-Control': 'public, max-age=31536000, immutable'
         }
       })
@@ -173,7 +195,7 @@ app.whenReady().then(() => {
     const savedThresholdMs = prefsRepo.getPreference<number>('inactivityThresholdMs', 300000)
     inactivityService.setThresholdSeconds(savedThresholdMs / 1000)
   } catch (err) {
-    console.warn('[ResumeCue Lifecycle] Failed to load startup preferences:', err)
+    console.warn('[RezPad Lifecycle] Failed to load startup preferences:', err)
   }
 
   // Crash Recovery: Finalize any orphaned open sessions or away periods from an unexpected previous shutdown
@@ -181,27 +203,27 @@ app.whenReady().then(() => {
     const actRepo = new ActivityRepository(db)
     const recovered = actRepo.recoverOrphanedSessions()
     if (recovered > 0) {
-      console.log(`[ResumeCue Lifecycle] Crash recovery finalized ${recovered} orphaned session(s).`)
+      console.log(`[RezPad Lifecycle] Crash recovery finalized ${recovered} orphaned session(s).`)
     }
     const intRepo = new InterruptionRepository(db)
     const recoveredInterruptions = intRepo.recoverOrphanedPeriods('app_restart')
     if (recoveredInterruptions > 0) {
       console.log(
-        `[ResumeCue Lifecycle] Crash recovery closed ${recoveredInterruptions} orphaned interruption(s).`
+        `[RezPad Lifecycle] Crash recovery closed ${recoveredInterruptions} orphaned interruption(s).`
       )
     }
   } catch (err) {
-    console.warn('[ResumeCue Lifecycle] Crash recovery check warning:', err)
+    console.warn('[RezPad Lifecycle] Crash recovery check warning:', err)
   }
 
   // Orphaned attachment cleanup on startup
   try {
     const cleaned = attachmentService.cleanupOrphanedAttachments()
     if (cleaned.deletedDiskFiles > 0 || cleaned.deletedDbRecords > 0) {
-      console.log(`[ResumeCue Lifecycle] Cleaned ${cleaned.deletedDiskFiles} unindexed files, ${cleaned.deletedDbRecords} orphaned DB rows.`)
+      console.log(`[RezPad Lifecycle] Cleaned ${cleaned.deletedDiskFiles} unindexed files, ${cleaned.deletedDbRecords} orphaned DB rows.`)
     }
   } catch (err) {
-    console.warn('[ResumeCue Lifecycle] Orphaned attachment cleanup warning:', err)
+    console.warn('[RezPad Lifecycle] Orphaned attachment cleanup warning:', err)
   }
 
   // Ensure monitoring starts strictly OFF on every launch
@@ -234,15 +256,16 @@ app.whenReady().then(() => {
   const shortcutService = getShortcutService(() => mainWindowInstance)
   shortcutService.register()
 
-  app.on('activate', function () {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
-    } else if (mainWindowInstance) {
-      mainWindowInstance.show()
-      mainWindowInstance.focus()
-    }
+    app.on('activate', function () {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow()
+      } else if (mainWindowInstance) {
+        mainWindowInstance.show()
+        mainWindowInstance.focus()
+      }
+    })
   })
-})
+}
 
 // Prevent standard exit if window is hidden in tray and closeToTray is enabled
 app.on('window-all-closed', () => {
@@ -270,6 +293,7 @@ app.on('before-quit', () => {
   }
   recoveryServiceInstance?.shutdown()
   monitoringService.stopMonitoring()
+  screenshotService.clearAllRegionSessions(true)
   windowsTrackerService.destroy()
   activityService.destroy()
   inactivityService.destroy()

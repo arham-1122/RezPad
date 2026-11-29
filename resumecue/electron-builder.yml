@@ -1,5 +1,5 @@
 appId: com.resumecue.app
-productName: ResumeCue
+productName: RezPad
 directories:
   buildResources: build
 files:
@@ -32,9 +32,9 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: ResumeCue
-  uninstallDisplayName: ResumeCue
-  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: RezPad
+  uninstallDisplayName: RezPad
+  artifactName: RezPad-${version}-setup.${ext}
   include: build/installer.nsh
   deleteAppDataOnUninstall: false
 mac:
@@ -46,17 +46,14 @@ mac:
     - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
   notarize: false
 dmg:
-  artifactName: ${name}-${version}.${ext}
+  artifactName: RezPad-${version}.${ext}
 linux:
   target:
     - AppImage
     - snap
     - deb
-  maintainer: electronjs.org
+  maintainer: RezPad Contributors
   category: Utility
 appImage:
-  artifactName: ${name}-${version}.${ext}
+  artifactName: RezPad-${version}.${ext}
 npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates

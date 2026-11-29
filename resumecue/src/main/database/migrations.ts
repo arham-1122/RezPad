@@ -11,7 +11,7 @@ function backupDatabaseFile(dbPath: string): void {
       copyFileSync(dbPath, backupPath)
     }
   } catch (err) {
-    console.warn('[ResumeCue Database] Pre-migration backup warning:', err)
+    console.warn('[RezPad Database] Pre-migration backup warning:', err)
   }
 }
 
@@ -251,6 +251,6 @@ export function runMigrations(db: Database.Database, dbFilePath?: string): void 
 
   const fkCheck = db.pragma('foreign_key_check') as Array<unknown>
   if (fkCheck.length > 0) {
-    console.warn(`[ResumeCue Database] Foreign key violations detected: ${fkCheck.length}`)
+    console.warn(`[RezPad Database] Foreign key violations detected: ${fkCheck.length}`)
   }
 }

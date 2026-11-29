@@ -63,6 +63,13 @@ export class CheckpointService {
       )
     }
 
+    // Pre-validate all attachments BEFORE inserting base checkpoint record into SQLite
+    if (hasAttachments && attachments) {
+      for (const attInput of attachments) {
+        this._attachmentService.validateAttachment(attInput)
+      }
+    }
+
     // Determine active reconstructed work session ID (best-effort) using shared lookup policy
     // so checkpoint links match long continuous sessions reconstructed during recovery.
     let workSessionId: string | null = null
@@ -149,7 +156,11 @@ export class CheckpointService {
     }
 
     const currentAttachments = existing.attachments || []
-    const removeSet = new Set(removeAttachmentIds || [])
+    const existingAttachmentIds = new Set(currentAttachments.map((a) => a.id))
+    const filteredRemoveIds = (removeAttachmentIds || []).filter((attId) =>
+      existingAttachmentIds.has(attId)
+    )
+    const removeSet = new Set(filteredRemoveIds)
     const remainingCount =
       currentAttachments.filter((a) => !removeSet.has(a.id)).length +
       (addAttachments ? addAttachments.length : 0)
@@ -173,9 +184,9 @@ export class CheckpointService {
       allowEmptyContent: remainingCount > 0
     })
 
-    // Step 2: Remove specified attachments
-    if (removeAttachmentIds && removeAttachmentIds.length > 0) {
-      for (const attId of removeAttachmentIds) {
+    // Step 2: Remove specified attachments belonging to this checkpoint
+    if (filteredRemoveIds.length > 0) {
+      for (const attId of filteredRemoveIds) {
         this._attachmentService.deleteAttachment(attId)
       }
     }

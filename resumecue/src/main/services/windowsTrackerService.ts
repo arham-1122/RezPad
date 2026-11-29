@@ -251,7 +251,7 @@ export class WindowsTrackerService {
 
       const nowIso = new Date().toISOString()
 
-      // Requirement 11: Exclude Reflow self-tracking and revoke Chrome authorization to UNKNOWN
+      // Requirement 11: Exclude RezPad self-tracking and revoke Chrome authorization to UNKNOWN
       if (this.isResumeCueWindow(windowInfo)) {
         this._lastWindow = null
         this._activityService.handleReflowSelfWindow(nowIso, capturedStagedRevision)
@@ -329,7 +329,7 @@ export class WindowsTrackerService {
   }
 
   /**
-   * Identifies whether the active foreground window belongs to Reflow (formerly ResumeCue) itself.
+   * Identifies whether the active foreground window belongs to RezPad (formerly Reflow / ResumeCue) itself.
    */
   private isResumeCueWindow(info: ActiveWindowInfo): boolean {
     if (typeof process !== 'undefined' && info.processId === process.pid) {
@@ -341,6 +341,8 @@ export class WindowsTrackerService {
     if (
       proc === 'resumecue.exe' ||
       proc === 'resumecue' ||
+      proc === 'rezpad.exe' ||
+      proc === 'rezpad' ||
       proc === 'reflow.exe' ||
       proc === 'reflow'
     ) {
@@ -348,7 +350,7 @@ export class WindowsTrackerService {
     }
     if (
       proc === 'electron.exe' &&
-      (title.includes('resumecue') || title.includes('reflow'))
+      (title.includes('rezpad') || title.includes('resumecue') || title.includes('reflow'))
     ) {
       return true
     }

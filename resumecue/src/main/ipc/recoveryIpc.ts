@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain, BrowserWindow } from 'electron'
 import {
   IPC_CHANNELS,
   PresenceState,
@@ -22,6 +22,7 @@ import { assertTrustedIpcSender } from './ipcSecurity'
 
 let recoveryServiceInstance: ContextRecoveryService | null = null
 let backupServiceInstance: BackupService | null = null
+let unsubscribePresenceState: (() => void) | null = null
 
 export function initRecoveryServices(
   recoveryService: ContextRecoveryService,
@@ -184,6 +185,17 @@ export function validateExcludeRecoveryItemPayload(rawPayload: unknown): {
 }
 
 export function registerRecoveryIpc(): void {
+  if (unsubscribePresenceState) {
+    unsubscribePresenceState()
+  }
+  unsubscribePresenceState = inactivityService.onPresenceChange((presence) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+        win.webContents.send(IPC_CHANNELS.ON_PRESENCE_STATE_CHANGED, presence)
+      }
+    }
+  })
+
   const getPrefsRepo = (): PreferencesRepository => {
     return new PreferencesRepository(getDatabaseManager().getDatabase())
   }

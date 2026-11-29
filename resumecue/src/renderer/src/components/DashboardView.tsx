@@ -170,7 +170,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ? isAway
                 ? 'User away detected. Desktop application tracking and browser logging are suspended until user activity resumes.'
                 : 'Tracking active foreground Windows applications and Chrome tabs locally. Changes in work context are recorded in SQLite.'
-              : 'Reflow is in zero-collection mode. Window polling, browser messaging, and database session writes are disabled.'}
+              : 'RezPad is in zero-collection mode. Window polling, browser messaging, and database session writes are disabled.'}
           </div>
           <div className="banner-meta">
             {status.enabled ? (

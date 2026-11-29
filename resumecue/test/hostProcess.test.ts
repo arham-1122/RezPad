@@ -3,6 +3,7 @@ import * as net from 'net'
 import * as child_process from 'child_process'
 import * as path from 'path'
 import * as fs from 'fs'
+import * as os from 'os'
 import { randomUUID } from 'crypto'
 
 function hasCompleteNativeFrame(chunks: Buffer[]): boolean {
@@ -207,5 +208,148 @@ describe('Native Host Manifest & Configuration Validation', () => {
 
     expect(Array.isArray(parsed.allowed_origins)).toBe(true)
     expect(parsed.allowed_origins).toContain('chrome-extension://mckmebgbfmfijinodnhamikhjcmgogdf/')
+  })
+})
+
+describe('NSIS Installer Manifest Configuration Helper (configure-manifest.ps1)', () => {
+  const helperScript = path.resolve(__dirname, '../native-host/configure-manifest.ps1')
+  const sourceManifestPath = path.resolve(__dirname, '../native-host/com.resumecue.native_host.json')
+  const nshPath = path.resolve(__dirname, '../build/installer.nsh')
+
+  const runConfigureHelper = (
+    envOverride: Record<string, string | undefined>
+  ): { status: number | null; stdout: string; stderr: string } => {
+    const cleanEnv = { ...process.env }
+    for (const [k, v] of Object.entries(envOverride)) {
+      if (v === undefined) {
+        delete cleanEnv[k]
+      } else {
+        cleanEnv[k] = v
+      }
+    }
+    const res = child_process.spawnSync(
+      'powershell.exe',
+      ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', helperScript],
+      {
+        env: cleanEnv,
+        encoding: 'utf8'
+      }
+    )
+    return {
+      status: res.status,
+      stdout: res.stdout || '',
+      stderr: res.stderr || ''
+    }
+  }
+
+  it('configures manifest path without BOM across spaces, &, parentheses, apostrophes, and trailing separators', () => {
+    const tempBase = fs.mkdtempSync(path.join(os.tmpdir(), 'reflow-nsh-test-'))
+    const complexInstDir = path.join(tempBase, "Reflow (x86) & 'Beta' Install")
+    const nativeDir = path.join(complexInstDir, 'resources', 'native-host')
+    fs.mkdirSync(nativeDir, { recursive: true })
+
+    const targetExe = path.join(nativeDir, 'resumecue-host.exe')
+    const targetManifest = path.join(nativeDir, 'com.resumecue.native_host.json')
+    fs.writeFileSync(targetExe, 'MZ-dummy-exe')
+    // Seed with UTF-8 BOM and legacy description to verify BOM stripping and field preservation
+    const originalManifest = fs.readFileSync(sourceManifestPath, 'utf8').replace(/^\uFEFF/, '')
+    fs.writeFileSync(targetManifest, Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(originalManifest, 'utf8')]))
+
+    try {
+      // Include trailing separator to verify trimming & exact path normalization
+      const result = runConfigureHelper({ REFLOW_INSTDIR: `${complexInstDir}\\` })
+      expect(result.status).toBe(0)
+
+      const rawWritten = fs.readFileSync(targetManifest)
+      // Must be strictly UTF-8 without BOM
+      expect(rawWritten[0] === 0xef && rawWritten[1] === 0xbb && rawWritten[2] === 0xbf).toBe(false)
+
+      const parsed = JSON.parse(rawWritten.toString('utf8'))
+      expect(parsed.name).toBe('com.resumecue.native_host')
+      expect(parsed.type).toBe('stdio')
+      expect(parsed.description).toBe('ResumeCue Native Messaging Host for Chrome')
+      expect(parsed.allowed_origins).toEqual([
+        'chrome-extension://mckmebgbfmfijinodnhamikhjcmgogdf/'
+      ])
+      expect(parsed.path).toBe(path.resolve(targetExe))
+    } finally {
+      fs.rmSync(tempBase, { recursive: true, force: true })
+    }
+  }, 30000)
+
+  it('normalizes drive-root REFLOW_INSTDIR cleanly without turning C:\\ into relative C:', () => {
+    // Expect exit 13 (missing C:\resources\native-host\resumecue-host.exe), NOT path escape 11/12
+    const result = runConfigureHelper({ REFLOW_INSTDIR: 'C:\\' })
+    expect(result.status).toBe(13)
+    expect(result.stderr).toContain('C:\\resources\\native-host\\resumecue-host.exe')
+  }, 30000)
+
+  it('fails non-zero when REFLOW_INSTDIR is unset, exe is missing, manifest is missing, or manifest is malformed', () => {
+    const tempBase = fs.mkdtempSync(path.join(os.tmpdir(), 'reflow-nsh-neg-'))
+    try {
+      const caseExeMissing = path.join(tempBase, 'case-exe-missing')
+      const dir1 = path.join(caseExeMissing, 'resources', 'native-host')
+      fs.mkdirSync(dir1, { recursive: true })
+      const manifest1 = path.join(dir1, 'com.resumecue.native_host.json')
+      fs.copyFileSync(sourceManifestPath, manifest1)
+      const originalContent = fs.readFileSync(manifest1, 'utf8')
+
+      const caseManifestMissing = path.join(tempBase, 'case-manifest-missing')
+      const dir2 = path.join(caseManifestMissing, 'resources', 'native-host')
+      fs.mkdirSync(dir2, { recursive: true })
+      fs.writeFileSync(path.join(dir2, 'resumecue-host.exe'), 'MZ-dummy')
+
+      const caseBadManifest = path.join(tempBase, 'case-bad-manifest')
+      const dir3 = path.join(caseBadManifest, 'resources', 'native-host')
+      fs.mkdirSync(dir3, { recursive: true })
+      fs.writeFileSync(path.join(dir3, 'resumecue-host.exe'), 'MZ-dummy')
+      fs.writeFileSync(
+        path.join(dir3, 'com.resumecue.native_host.json'),
+        JSON.stringify({ name: 'wrong.host', type: 'stdio', allowed_origins: [] })
+      )
+
+      // Execute all 5 negative cases inside one PowerShell session to avoid 5x cold-start overhead
+      const batchScript = `
+        $ErrorActionPreference = 'Continue'
+        $h = '${helperScript.replace(/'/g, "''")}'
+        $results = @()
+        Remove-Item Env:REFLOW_INSTDIR -ErrorAction SilentlyContinue
+        & powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $h 2>$null | Out-Null
+        $results += $LASTEXITCODE
+        $env:REFLOW_INSTDIR = '   '
+        & $h 2>$null | Out-Null
+        $results += $LASTEXITCODE
+        $env:REFLOW_INSTDIR = '${caseExeMissing.replace(/'/g, "''")}'
+        & $h 2>$null | Out-Null
+        $results += $LASTEXITCODE
+        $env:REFLOW_INSTDIR = '${caseManifestMissing.replace(/'/g, "''")}'
+        & $h 2>$null | Out-Null
+        $results += $LASTEXITCODE
+        $env:REFLOW_INSTDIR = '${caseBadManifest.replace(/'/g, "''")}'
+        & $h 2>$null | Out-Null
+        $results += $LASTEXITCODE
+        Write-Output ($results -join ',')
+      `
+      const res = child_process.spawnSync(
+        'powershell.exe',
+        ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', batchScript],
+        { encoding: 'utf8' }
+      )
+      expect(res.status).toBe(0)
+      expect(res.stdout.trim()).toBe('10,10,13,14,15')
+      expect(fs.readFileSync(manifest1, 'utf8')).toBe(originalContent)
+    } finally {
+      fs.rmSync(tempBase, { recursive: true, force: true })
+    }
+  }, 45000)
+
+  it('build/installer.nsh uses System::Call, nsExec::ExecToStack, env cleanup, and Abort on failure', () => {
+    const nshContent = fs.readFileSync(nshPath, 'utf8')
+    expect(nshContent).toContain('System::Call \'Kernel32::SetEnvironmentVariable(t "REFLOW_INSTDIR", t "$INSTDIR")')
+    expect(nshContent).toContain('nsExec::ExecToStack')
+    expect(nshContent).toContain('configure-manifest.ps1')
+    expect(nshContent).toContain('System::Call \'Kernel32::SetEnvironmentVariable(t "REFLOW_INSTDIR", n)')
+    expect(nshContent).toContain('Abort ')
+    expect(nshContent).not.toContain('cmd.exe')
   })
 })
