@@ -93,3 +93,4 @@
 
 - Frozen M13 installer path: `C:\Users\Admin\Desktop\ResumeCue\resumecue\dist\RezPad-1.0.0-setup.exe`
 - Verified SHA-256: `58c0db9095e23cb93733bb884179b1e6cea57f4bbb3fdf244b6ca63c744186f0` (exact match; completely untouched and not rebuilt).
+
