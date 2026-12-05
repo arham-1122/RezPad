@@ -1,6 +1,6 @@
 # REFLOW — MILESTONE 8 FINAL CONDITIONS REMEDIATION REPORT
 
-**Target Workspace:** `c:\Users\Admin\Desktop\ResumeCue\resumecue`  
+**Target Workspace:** `<repo-root>\resumecue`  
 **Condition Source:** `docs/MILESTONE_8_SECOND_ACCEPTANCE_AUDIT.md`  
 **Date:** 2026-11-11  
 **Status:** **All 5 Technical Conditions Resolved & Verified (`lint`, `typecheck`, `vitest`, `build` Exit Code 0); Pending Windows Manual GUI & Installer Sign-Off**
@@ -109,7 +109,7 @@ Every Analytics metric flagged in the audit was inspected across `src/main/datab
 
 ## 4. Verification Results (Executed After Final Code Edit)
 
-All commands executed inside `c:\Users\Admin\Desktop\ResumeCue\resumecue`:
+All commands executed inside `<repo-root>\resumecue`:
 
 | Check | Command | Exit Code | Key Output / Details |
 | :--- | :--- | :--- | :--- |

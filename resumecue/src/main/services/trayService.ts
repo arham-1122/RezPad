@@ -1,4 +1,5 @@
 import { Tray, Menu, BrowserWindow, nativeImage, app, dialog } from 'electron'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import { IMonitoringService, monitoringService } from './monitoringService'
 import { PreferencesRepository } from '../database/preferencesRepository'
@@ -184,12 +185,17 @@ export class TrayService {
   }
 
   private createTrayIcon(): Electron.NativeImage {
-    // Generate a clean 16x16 icon programmatically if asset is not on disk
+    // Load pre-scaled 16x16 / @2x 32x32 official tray PNG for crisp dark/light taskbar rendering
     try {
+      const trayAssetPath = join(__dirname, '../../resources/tray-icon.png')
+      if (existsSync(trayAssetPath)) {
+        return nativeImage.createFromPath(trayAssetPath)
+      }
       const assetPath = join(__dirname, '../../resources/icon.png')
-      return nativeImage.createFromPath(assetPath).resize({ width: 16, height: 16 })
+      const img = nativeImage.createFromPath(assetPath)
+      return typeof img.resize === 'function' ? img.resize({ width: 16, height: 16 }) : img
     } catch {
-      // Fallback 16x16 icon
+      // Fallback empty icon
       return nativeImage.createEmpty()
     }
   }

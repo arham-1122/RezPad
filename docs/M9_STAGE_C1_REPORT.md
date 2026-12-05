@@ -1,19 +1,19 @@
 # Milestone 9 — Stage C1: Isolated Test Environment Preparation Report
 
 **Date**: 2026-11-14  
-**Project**: `C:\Users\Admin\Desktop\ResumeCue\resumecue`  
-**Target Profile**: `C:\Users\Admin\AppData\Roaming\resumecue-test-m9-20261114`  
-**Source Baseline Snapshot**: `C:\Users\Admin\Desktop\ResumeCue\backups\pre_m9_validation_snapshot_20261114_173000`  
-**Production Profile (Untouched)**: `C:\Users\Admin\AppData\Roaming\resumecue`
+**Project**: `<repo-root>\resumecue`  
+**Target Profile**: `%APPDATA%\\resumecue-test-m9-20261114`  
+**Source Baseline Snapshot**: `<repo-root>\backups\pre_m9_validation_snapshot_20261114_173000`  
+**Production Profile (Untouched)**: `%APPDATA%\\resumecue`
 
 ---
 
 ## 1. Test Profile Path and File Count
 
-- **Test Profile Path**: `C:\Users\Admin\AppData\Roaming\resumecue-test-m9-20261114`
+- **Test Profile Path**: `%APPDATA%\\resumecue-test-m9-20261114`
 - **Total Files**: 466 files across 12 subdirectories
 - **Total Size**: ~8.7 MB
-- **Source Snapshot**: Copied from `C:\Users\Admin\Desktop\ResumeCue\backups\pre_m9_validation_snapshot_20261114_173000`
+- **Source Snapshot**: Copied from `<repo-root>\backups\pre_m9_validation_snapshot_20261114_173000`
 - **Target Freshness**: Created as a brand-new directory; verified non-existent prior to copying.
 
 ---
@@ -33,7 +33,7 @@ All files copied from the baseline snapshot into the isolated test profile were 
 
 ## 3. Test Database Integrity and Schema Version
 
-The test database `C:\Users\Admin\AppData\Roaming\resumecue-test-m9-20261114\resumecue.db` was inspected:
+The test database `%APPDATA%\\resumecue-test-m9-20261114\resumecue.db` was inspected:
 
 - **Size**: 299,008 bytes
 - **`PRAGMA integrity_check`**: `ok`
@@ -45,7 +45,7 @@ The test database `C:\Users\Admin\AppData\Roaming\resumecue-test-m9-20261114\res
 
 ## 4. Attachment Verification
 
-Queried the `attachments` table in `resumecue-test-m9-20261114\resumecue.db` and verified the physical presence and size of every file under `C:\Users\Admin\AppData\Roaming\resumecue-test-m9-20261114\attachments\`:
+Queried the `attachments` table in `resumecue-test-m9-20261114\resumecue.db` and verified the physical presence and size of every file under `%APPDATA%\\resumecue-test-m9-20261114\attachments\`:
 
 | ID | File Path | Type | DB Recorded Size | Disk Verified Size | Integrity |
 |---|---|---|---|---|---|
@@ -61,7 +61,7 @@ Queried the `attachments` table in `resumecue-test-m9-20261114\resumecue.db` and
 
 ## 5. Build Results and Exit Codes
 
-Executed build pipeline from `C:\Users\Admin\Desktop\ResumeCue\resumecue`:
+Executed build pipeline from `<repo-root>\resumecue`:
 
 ### A. TypeScript & Renderer Build
 - **Command**: `npm run build`
@@ -98,15 +98,15 @@ When `ELECTRON_RUN_AS_NODE=1` is present in the environment block, Electron beha
 $env:ELECTRON_RUN_AS_NODE = $null
 
 # Launch direct Electron executable with isolated test profile
-& "C:\Users\Admin\Desktop\ResumeCue\resumecue\node_modules\electron\dist\electron.exe" "C:\Users\Admin\Desktop\ResumeCue\resumecue" --user-data-dir="C:\Users\Admin\AppData\Roaming\resumecue-test-m9-20261114"
+& "<repo-root>\resumecue\node_modules\electron\dist\electron.exe" "<repo-root>\resumecue" --user-data-dir="%APPDATA%\\resumecue-test-m9-20261114"
 ```
 
 #### Option 2: Clean Subprocess Launch via ProcessStartInfo (Safe programmatic launch)
 ```powershell
 $psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = "C:\Users\Admin\Desktop\ResumeCue\resumecue\node_modules\electron\dist\electron.exe"
-$psi.Arguments = "C:\Users\Admin\Desktop\ResumeCue\resumecue --user-data-dir=`"C:\Users\Admin\AppData\Roaming\resumecue-test-m9-20261114`""
-$psi.WorkingDirectory = "C:\Users\Admin\Desktop\ResumeCue\resumecue"
+$psi.FileName = "<repo-root>\resumecue\node_modules\electron\dist\electron.exe"
+$psi.Arguments = "<repo-root>\resumecue --user-data-dir=`"%APPDATA%\\resumecue-test-m9-20261114`""
+$psi.WorkingDirectory = "<repo-root>\resumecue"
 $psi.EnvironmentVariables.Remove("ELECTRON_RUN_AS_NODE")
 $proc = [System.Diagnostics.Process]::Start($psi)
 ```
@@ -114,9 +114,9 @@ $proc = [System.Diagnostics.Process]::Start($psi)
 #### Option 3: Packaged Unpacked Binary Launch
 ```powershell
 $psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = "C:\Users\Admin\Desktop\ResumeCue\resumecue\dist\win-unpacked\resumecue.exe"
-$psi.Arguments = "--user-data-dir=`"C:\Users\Admin\AppData\Roaming\resumecue-test-m9-20261114`""
-$psi.WorkingDirectory = "C:\Users\Admin\Desktop\ResumeCue\resumecue\dist\win-unpacked"
+$psi.FileName = "<repo-root>\resumecue\dist\win-unpacked\resumecue.exe"
+$psi.Arguments = "--user-data-dir=`"%APPDATA%\\resumecue-test-m9-20261114`""
+$psi.WorkingDirectory = "<repo-root>\resumecue\dist\win-unpacked"
 $psi.EnvironmentVariables.Remove("ELECTRON_RUN_AS_NODE")
 $proc = [System.Diagnostics.Process]::Start($psi)
 ```
@@ -131,7 +131,7 @@ $proc = [System.Diagnostics.Process]::Start($psi)
 
 ## 7. Confirmation that Production Profile Remains Untouched
 
-- **Production Directory**: `C:\Users\Admin\AppData\Roaming\resumecue`
+- **Production Directory**: `%APPDATA%\\resumecue`
 - **Database File**: `resumecue.db`
   - Size: `299,008` bytes (unchanged)
   - Last Modified: `11/14/2026 5:07:03 PM` (exact timestamp from Stage A graceful quit)

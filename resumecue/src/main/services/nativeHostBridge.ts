@@ -2,6 +2,17 @@ import * as net from 'net'
 import { IMonitoringService, monitoringService } from './monitoringService'
 import { ActivityService, activityService } from './activityService'
 import { InactivityService, inactivityService } from './inactivityService'
+import {
+  HardenedPipeServer,
+  HardenedPipeSocket,
+  startHardenedWindowsNamedPipeServer
+} from './windowsPipeSecurity'
+
+export type PipeClientSocket = net.Socket | HardenedPipeSocket
+
+export interface NativeHostBridgeOptions {
+  startHardenedPipeServer?: typeof startHardenedWindowsNamedPipeServer
+}
 
 const PIPE_NAME = '\\\\.\\pipe\\resumecue-native-messaging'
 const MAX_NATIVE_MESSAGE_BYTES = 1024 * 1024 // 1 MB max per JSON frame
@@ -49,21 +60,26 @@ export function getSafeDomain(rawUrl: string): string {
  * the Chrome extension via the standalone C# native messaging host executable.
  */
 export class NativeHostBridge {
-  private _server: net.Server | null = null
-  private _clients: Set<net.Socket> = new Set()
+  private _server: net.Server | HardenedPipeServer | null = null
+  private _clients: Set<PipeClientSocket> = new Set()
   private _monitoring: IMonitoringService
   private _activityService: ActivityService
   private _inactivityService: InactivityService | null = null
   private _unsubscribeMonitoring: (() => void) | null = null
+  private _startHardenedPipeServer: typeof startHardenedWindowsNamedPipeServer
+  private _pipeReady: boolean = false
 
   constructor(
     monitoring?: IMonitoringService,
     activity?: ActivityService,
-    inactivity?: InactivityService
+    inactivity?: InactivityService,
+    options?: NativeHostBridgeOptions
   ) {
     this._monitoring = monitoring || monitoringService
     this._activityService = activity || activityService
     this._inactivityService = inactivity || null
+    this._startHardenedPipeServer =
+      options?.startHardenedPipeServer || startHardenedWindowsNamedPipeServer
   }
 
   public get isConnected(): boolean {
@@ -76,33 +92,91 @@ export class NativeHostBridge {
 
   /**
    * Starts listening on the Windows Named Pipe.
+   * On Windows named pipes, binds via CreateNamedPipeW with Protected DACL
+   * (current user + SYSTEM only) atomically at creation time before accepting clients.
    */
-  public start(pipeName: string = PIPE_NAME): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (this._server) {
-        return resolve()
+  public async start(pipeName: string = PIPE_NAME): Promise<void> {
+    if (this._server) {
+      return
+    }
+
+    this._pipeReady = false
+    this._unsubscribeMonitoring = this._monitoring.onStatusChange((status) => {
+      const isStandby = this.getStandbyState()
+      this.broadcast(this.createMonitoringStateMessage(status.enabled, isStandby))
+    })
+
+    const cleanupFailedStart = (): void => {
+      this._pipeReady = false
+      if (this._unsubscribeMonitoring) {
+        this._unsubscribeMonitoring()
+        this._unsubscribeMonitoring = null
       }
-
-      let settled = false
-      const server = net.createServer((socket) => {
-        this.handleClientConnected(socket)
-      })
-      this._server = server
-
-      const cleanupFailedStart = (): void => {
-        if (this._unsubscribeMonitoring) {
-          this._unsubscribeMonitoring()
-          this._unsubscribeMonitoring = null
-        }
-        if (this._server === server) {
-          this._server = null
-        }
+      for (const client of this._clients) {
         try {
-          server.close()
+          client.destroy()
         } catch {
           // ignore
         }
       }
+      this._clients.clear()
+      const srv = this._server
+      this._server = null
+      if (srv) {
+        try {
+          srv.close()
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    if (process.platform === 'win32' && pipeName.startsWith('\\\\.\\pipe\\')) {
+      try {
+        const hardenedServer = await this._startHardenedPipeServer(
+          pipeName,
+          (socket) => {
+            if (!this._pipeReady) {
+              try {
+                socket.destroy()
+              } catch {
+                // ignore
+              }
+              return
+            }
+            this.handleClientConnected(socket)
+          },
+          (fatalErr) => {
+            console.error('RezPad Native Host Bridge pipe error:', fatalErr)
+            if (this._server) {
+              void this.stop()
+            }
+          }
+        )
+        this._server = hardenedServer
+        this._pipeReady = true
+        return
+      } catch (err) {
+        console.error('Failed to enforce Windows named pipe user-SID DACL:', err)
+        cleanupFailedStart()
+        throw err
+      }
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      let settled = false
+      const server = net.createServer((socket) => {
+        if (!this._pipeReady) {
+          try {
+            socket.destroy()
+          } catch {
+            // ignore
+          }
+          return
+        }
+        this.handleClientConnected(socket)
+      })
+      this._server = server
 
       server.on('error', (err) => {
         console.error('RezPad Native Host Bridge pipe error:', err)
@@ -113,16 +187,11 @@ export class NativeHostBridge {
         }
       })
 
-      // Subscribe to monitoring changes to notify extension immediately
-      this._unsubscribeMonitoring = this._monitoring.onStatusChange((status) => {
-        const isStandby = this.getStandbyState()
-        this.broadcast(this.createMonitoringStateMessage(status.enabled, isStandby))
-      })
-
       try {
         server.listen(pipeName, () => {
           if (!settled) {
             settled = true
+            this._pipeReady = true
             resolve()
           }
         })
@@ -141,6 +210,7 @@ export class NativeHostBridge {
    */
   public stop(): Promise<void> {
     return new Promise((resolve) => {
+      this._pipeReady = false
       if (this._unsubscribeMonitoring) {
         this._unsubscribeMonitoring()
         this._unsubscribeMonitoring = null
@@ -156,9 +226,10 @@ export class NativeHostBridge {
       this._clients.clear()
       this._activityService.setExtensionConnected(false)
 
-      if (this._server) {
-        this._server.close(() => {
-          this._server = null
+      const srv = this._server
+      this._server = null
+      if (srv) {
+        srv.close(() => {
           resolve()
         })
       } else {
@@ -170,7 +241,7 @@ export class NativeHostBridge {
   /**
    * Handles a new connection from resumecue-host.exe.
    */
-  private handleClientConnected(socket: net.Socket): void {
+  private handleClientConnected(socket: PipeClientSocket): void {
     this._clients.add(socket)
     this._activityService.setExtensionConnected(true)
 
@@ -231,7 +302,7 @@ export class NativeHostBridge {
   /**
    * Processes validated messages from the Chrome extension.
    */
-  public handleMessage(socket: net.Socket, message: NativeHostMessage): void {
+  public handleMessage(socket: PipeClientSocket, message: NativeHostMessage): void {
     if (!message || typeof message !== 'object' || typeof message.type !== 'string') return
 
     console.log(`[RezPad Bridge] Received message from native host: type=${message.type}`)
@@ -333,7 +404,7 @@ export class NativeHostBridge {
   /**
    * Sends a 4-byte length-prefixed JSON message to a client socket.
    */
-  public send(socket: net.Socket, message: unknown): void {
+  public send(socket: PipeClientSocket, message: unknown): void {
     if (!socket || socket.destroyed) return
     try {
       const jsonStr = JSON.stringify(message)

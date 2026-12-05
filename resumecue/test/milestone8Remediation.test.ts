@@ -3,7 +3,7 @@ import Database from 'better-sqlite3'
 import { join, resolve } from 'path'
 import { tmpdir } from 'os'
 import { unlinkSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'fs'
-import { randomUUID } from 'crypto'
+import { randomUUID, createHash } from 'crypto'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -209,6 +209,11 @@ import {
 import { registerMonitoringIpc } from '../src/main/ipc/monitoringIpc'
 import { IPC_CHANNELS } from '../src/shared/types'
 
+import App from '../src/renderer/src/App'
+import { MasterSwitch } from '../src/renderer/src/components/MasterSwitch'
+import { DashboardView } from '../src/renderer/src/components/DashboardView'
+import { CheckpointsView } from '../src/renderer/src/components/CheckpointsView'
+import { SettingsView } from '../src/renderer/src/components/SettingsView'
 import { DeleteConfirmModal } from '../src/renderer/src/components/DeleteConfirmModal'
 import { CheckpointModal } from '../src/renderer/src/components/CheckpointModal'
 import { ViewCheckpointModal } from '../src/renderer/src/components/ViewCheckpointModal'
@@ -1084,6 +1089,204 @@ describe('Milestone 8 Remediation Verification Suite', () => {
         })
       )
       expect(bannerHtml).toContain(sampleCheckpoint.content)
+    })
+
+    it('enforces Milled Graphite design tokens, reduced-motion support, and redesigned RezPad views across OFF/ON/empty/populated states', () => {
+      const baseCss = readFileSync(
+        resolve(__dirname, '../src/renderer/src/assets/base.css'),
+        'utf8'
+      )
+      const mainCss = readFileSync(
+        resolve(__dirname, '../src/renderer/src/assets/main.css'),
+        'utf8'
+      )
+      const lowerMain = mainCss.toLowerCase()
+      expect(baseCss.toLowerCase()).toContain('#17191f')
+      expect(baseCss.toLowerCase()).toContain('#f4f5f7')
+      expect(lowerMain).toContain('--bg-app: #17191f')
+      expect(lowerMain).toContain('--surface-main: #1d2028')
+      expect(lowerMain).toContain('--surface-card: #242833')
+      expect(lowerMain).toContain('--surface-raised: #2b303c')
+      expect(lowerMain).toContain('--accent-amber: #ffb000')
+      expect(lowerMain).toContain('--text-primary: #f4f5f7')
+      expect(lowerMain).toContain('@media (prefers-reduced-motion: reduce)')
+
+      const appHtml = renderToStaticMarkup(React.createElement(App))
+      expect(appHtml).toContain('RezPad')
+      expect(appHtml).toContain('Pick up where you left off.')
+      expect(appHtml).toContain('aria-current="page"')
+      expect(appHtml).toContain('OFF')
+
+      const switchOffHtml = renderToStaticMarkup(
+        React.createElement(MasterSwitch, {
+          status: { enabled: false, updatedAt: 0, sessionStartTime: null },
+          onToggle: async () => undefined,
+          isUpdating: false
+        })
+      )
+      expect(switchOffHtml).toContain('OFF')
+      expect(switchOffHtml).not.toContain('monitoring-on')
+
+      const switchOnHtml = renderToStaticMarkup(
+        React.createElement(MasterSwitch, {
+          status: { enabled: true, updatedAt: Date.now(), sessionStartTime: Date.now() },
+          onToggle: async () => undefined,
+          isUpdating: false
+        })
+      )
+      expect(switchOnHtml).toContain('ACTIVE')
+      expect(switchOnHtml).toContain('monitoring-on')
+
+      const sampleCp = checkpointRepo.create('Milled Graphite UI verification note')
+      const dashOffHtml = renderToStaticMarkup(
+        React.createElement(DashboardView, {
+          status: { enabled: false, updatedAt: 0, sessionStartTime: null },
+          checkpoints: [],
+          onOpenCreate: () => undefined,
+          onView: () => undefined,
+          onEdit: () => undefined,
+          onDelete: () => undefined,
+          onNavigateToCheckpoints: () => undefined,
+          onNavigateToActivity: () => undefined
+        })
+      )
+      expect(dashOffHtml).toContain('Monitoring is OFF — Privacy Gate Enforced')
+      expect(dashOffHtml).toContain('dashboard-summary-strip')
+      expect(dashOffHtml).toContain('No checkpoints recorded yet')
+
+      const dashOnHtml = renderToStaticMarkup(
+        React.createElement(DashboardView, {
+          status: { enabled: true, updatedAt: Date.now(), sessionStartTime: Date.now() },
+          checkpoints: [sampleCp],
+          onOpenCreate: () => undefined,
+          onView: () => undefined,
+          onEdit: () => undefined,
+          onDelete: () => undefined,
+          onNavigateToCheckpoints: () => undefined,
+          onNavigateToActivity: () => undefined
+        })
+      )
+      expect(dashOnHtml).toContain('Session Monitoring Active')
+      expect(dashOnHtml).toContain(sampleCp.content)
+
+      const cpEmptyHtml = renderToStaticMarkup(
+        React.createElement(CheckpointsView, {
+          checkpoints: [],
+          onOpenCreate: () => undefined,
+          onView: () => undefined,
+          onEdit: () => undefined,
+          onDelete: () => undefined,
+          isMonitoringActive: false
+        })
+      )
+      expect(cpEmptyHtml).toContain('No checkpoints saved yet')
+
+      const settingsHtml = renderToStaticMarkup(React.createElement(SettingsView))
+      expect(settingsHtml).toContain('Restore Safety Guarantee:')
+      expect(settingsHtml).toContain('Export Full Backup (.rcbackup)')
+      expect(settingsHtml).toContain('Restore from Backup...')
+      expect(settingsHtml).toContain('mckmebgbfmfijinodnhamikhjcmgogdf')
+      expect(settingsHtml).toContain('com.resumecue.native_host')
+      expect(settingsHtml).toContain('\\\\.\\pipe\\resumecue-native-messaging')
+      expect(appHtml).toContain('class="rezpad-brand-img"')
+      expect(appHtml).not.toContain('points="5 3 19 12 5 21 5 3"')
+      expect(settingsHtml).toContain('class="rezpad-brand-img"')
+    })
+
+    it('synchronizes official RezPad PNG, Windows ICO, Tray, Renderer, and Chrome extension brand assets (M23.1)', () => {
+      const readPngDimensions = (filePath: string): [number, number] => {
+        const buf = readFileSync(filePath)
+        expect(buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe(true)
+        return [buf.readUInt32BE(16), buf.readUInt32BE(20)]
+      }
+
+      const sourcePath = resolve(__dirname, '../resources/rezpad-logo-source.png')
+      expect(existsSync(sourcePath)).toBe(true)
+      expect(readPngDimensions(sourcePath)).toEqual([2000, 2000])
+      expect(createHash('sha256').update(readFileSync(sourcePath)).digest('hex')).toBe(
+        'd2008400996ff33515596e2da35e24b45ffcf201c503d5a19ee50d7c98491e0b'
+      )
+
+      const requiredSizes = [16, 24, 32, 48, 64, 128, 256, 512, 1024]
+      for (const sz of requiredSizes) {
+        const sqPng = resolve(__dirname, `../build/brand-assets/png/rezpad-logo-${sz}.png`)
+        expect(existsSync(sqPng)).toBe(true)
+        expect(readPngDimensions(sqPng)).toEqual([sz, sz])
+      }
+
+      expect(readPngDimensions(resolve(__dirname, '../resources/icon.png'))).toEqual([512, 512])
+      expect(readPngDimensions(resolve(__dirname, '../build/icon.png'))).toEqual([512, 512])
+      expect(readPngDimensions(resolve(__dirname, '../resources/tray-icon.png'))).toEqual([16, 16])
+      expect(readPngDimensions(resolve(__dirname, '../resources/tray-icon@2x.png'))).toEqual([32, 32])
+      expect(
+        readPngDimensions(
+          resolve(__dirname, '../build/brand-assets/rezpad-mark-transparent-1024.png')
+        )
+      ).toEqual([1024, 1024])
+      expect(readPngDimensions(resolve(__dirname, '../src/renderer/src/assets/rezpad-logo.png'))).toEqual([
+        256,
+        256
+      ])
+      expect(readPngDimensions(resolve(__dirname, '../src/renderer/src/assets/rezpad-mark.png'))).toEqual([
+        256,
+        256
+      ])
+      expect(existsSync(resolve(__dirname, '../src/renderer/src/assets/electron.svg'))).toBe(false)
+      expect(existsSync(resolve(__dirname, '../src/renderer/src/assets/wavy-lines.svg'))).toBe(false)
+
+      const icoBuf = readFileSync(resolve(__dirname, '../build/icon.ico'))
+      expect(icoBuf.readUInt16LE(0)).toBe(0)
+      expect(icoBuf.readUInt16LE(2)).toBe(1)
+      const count = icoBuf.readUInt16LE(4)
+      const icoSizes: number[] = []
+      for (let i = 0; i < count; i++) {
+        const rawW = icoBuf.readUInt8(6 + i * 16)
+        icoSizes.push(rawW === 0 ? 256 : rawW)
+      }
+      expect(icoSizes).toEqual([16, 24, 32, 48, 64, 128, 256])
+
+      const builderYml = readFileSync(resolve(__dirname, '../electron-builder.yml'), 'utf8')
+      expect(builderYml).toContain('appId: com.resumecue.app')
+      expect(builderYml).toContain('executableName: resumecue')
+      expect(builderYml).toContain('icon: build/icon.ico')
+      expect(builderYml).toContain('installerIcon: build/icon.ico')
+      expect(builderYml).toContain('uninstallerIcon: build/icon.ico')
+
+      const resourcesIco = resolve(__dirname, '../resources/icon.ico')
+      expect(existsSync(resourcesIco)).toBe(true)
+      expect(
+        createHash('sha256').update(readFileSync(resourcesIco)).digest('hex')
+      ).toBe(
+        createHash('sha256')
+          .update(readFileSync(resolve(__dirname, '../build/icon.ico')))
+          .digest('hex')
+      )
+
+      const mainEntry = readFileSync(resolve(__dirname, '../src/main/index.ts'), 'utf8')
+      expect(mainEntry).toContain('resolveWindowIconPath')
+      expect(mainEntry).toContain("join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'icon.ico')")
+      expect(mainEntry).toContain("process.platform !== 'darwin' && windowIcon ? { icon: windowIcon }")
+      expect(mainEntry).toContain('mainWindow.setIcon(windowIcon)')
+      expect(mainEntry).toContain(
+        "app.setAppUserModelId(app.isPackaged ? 'com.resumecue.app' : 'com.resumecue.app.dev')"
+      )
+      expect(mainEntry).not.toContain('electronApp.setAppUserModelId')
+
+      const chromeDir = resolve(__dirname, '../../extensions/chrome')
+      const manifest = JSON.parse(readFileSync(join(chromeDir, 'manifest.json'), 'utf8')) as {
+        name: string
+        key: string
+        icons: Record<string, string>
+        action: { default_icon: Record<string, string> }
+      }
+      expect(manifest.name).toBe('RezPad Companion')
+      expect(manifest.key.startsWith('MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A')).toBe(true)
+      for (const sz of [16, 32, 48, 128]) {
+        const rel = manifest.icons[String(sz)]
+        expect(rel).toBe(`icons/icon-${sz}.png`)
+        expect(manifest.action.default_icon[String(sz)]).toBe(rel)
+        expect(readPngDimensions(join(chromeDir, rel))).toEqual([sz, sz])
+      }
     })
   })
 })

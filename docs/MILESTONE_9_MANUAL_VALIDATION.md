@@ -2,15 +2,15 @@
 
 **Purpose**: Interactive Windows desktop, Electron tray, Chrome companion, audio/screenshot, responsive layout, and upgrade-path checks plus environment-verified evidence.  
 **Last Audit / Remediation**: November 11, 2026 (`M9 Final Remediation Completed & Verified via Automated CLI Pipeline`)  
-**Important Precondition Notice**: `npm run build` updated compiled bundles in [out/](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/out) (`2026-11-11`), **however** packaged artifacts in [dist/](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/dist) (`win-unpacked/` and `resumecue-1.0.0-setup.exe`) remain stale until rebuilt. Run `npm run build:win` inside `c:\Users\Admin\Desktop\ResumeCue\resumecue` before running packaged/installer tests.
+**Important Precondition Notice**: `npm run build` updated compiled bundles in [out/](../resumecue/out) (`2026-11-11`), **however** packaged artifacts in [dist/](../resumecue/dist) (`win-unpacked/` and `resumecue-1.0.0-setup.exe`) remain stale until rebuilt. Run `npm run build:win` inside `<repo-root>\resumecue` before running packaged/installer tests.
 
 ---
 
 ## Automated & CLI Environment Pre-Checks (Executed 2026-11-11 After Final Remediation)
 
 - [x] **Full Automated Verification Pipeline**: Passed after final M9 remediation edits (`npm run lint`: `0` errors / `806` warnings; `npm run typecheck`: exit `0`; `npm test`: **21/21 files, 209/209 tests passed** in `199.70s`; `npm run build`: exit `0`).
-- [x] **C# Native Host Full-Duplex Pipe Execution (`hostProcess.test.ts`)**: Executed live [resumecue-host.exe](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/native-host/resumecue-host.exe) over an isolated test named pipe (`resumecue-test-*`); bi-directional framing passed in `2471ms`.
-- [x] **Windows Chrome Native Messaging Host Registration (Read-Only Check)**: Verified `HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.resumecue.native_host` exists and points to [com.resumecue.native_host.json](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/native-host/com.resumecue.native_host.json), referencing `resumecue-host.exe`.
+- [x] **C# Native Host Full-Duplex Pipe Execution (`hostProcess.test.ts`)**: Executed live [resumecue-host.exe](../resumecue/native-host/resumecue-host.exe) over an isolated test named pipe (`resumecue-test-*`); bi-directional framing passed in `2471ms`.
+- [x] **Windows Chrome Native Messaging Host Registration (Read-Only Check)**: Verified `HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.resumecue.native_host` exists and points to [com.resumecue.native_host.json](../resumecue/native-host/com.resumecue.native_host.json), referencing `resumecue-host.exe`.
 - [x] **Isolated v4 → v5 Migration & 100k Index Verification (`audit_m9_db.cjs`)**: Verified in isolated temp DB that Migration 5 creates `resumecue.db.bak` cleanly (note: suffix is `.bak`, not `.pre-m*-bak`) and SQLite uses indexes (`0.47ms`–`19.16ms` pure SQL on 100,000 activity rows).
 - [~] **Interactive Electron Launch Held Back Safely**: Active `electron.exe` and `resumecue-host.exe` processes plus `%APPDATA%\ResumeCue` were already present on the workstation during audit, so GUI launch / live profile mutation was intentionally skipped to preserve user state and avoid named-pipe contention.
 
@@ -20,7 +20,7 @@
 
 - [ ] **Fresh Launch Privacy Invariant**: Launch compiled M9 Reflow cleanly (`npm run start` or refreshed `npm run build:win` binary) and confirm **Session Monitoring** defaults to **OFF**; confirm Dashboard displays `Monitoring is OFF` and records zero background activity.
 - [ ] **Existing Schema v4/v5 Profile Upgrade**: Launch Reflow against an existing `%APPDATA%\ResumeCue\resumecue.db` (or test profile copy):
-  - [ ] Confirm `resumecue.db.bak` safety backup is created alongside `resumecue.db` when upgrading from `< v5` (matches [migrations.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/database/migrations.ts#L10)).
+  - [ ] Confirm `resumecue.db.bak` safety backup is created alongside `resumecue.db` when upgrading from `< v5` (matches [migrations.ts](../resumecue/src/main/database/migrations.ts#L10)).
   - [ ] Confirm existing checkpoints, voice notes, screenshots, activity rows, and user preferences remain intact.
   - [ ] Export a `.rcbackup` file via **Settings** and verify restore (`resumecue.db.pre-restore-bak` safety copy created, schema v4 and v5 archives restore cleanly).
 
@@ -50,6 +50,6 @@
 
 ## 4. Layout, Packaging & Visual Acceptance *(Pending Manual Execution)*
 
-- [ ] **Rebuild Windows Package (`dist/`)**: Run `npm run build:win` in `resumecue/` so [dist/](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/dist) installer (`resumecue-1.0.0-setup.exe`) includes Milestone 9 changes (currently stale from `2026-11-10`).
+- [ ] **Rebuild Windows Package (`dist/`)**: Run `npm run build:win` in `resumecue/` so [dist/](../resumecue/dist) installer (`resumecue-1.0.0-setup.exe`) includes Milestone 9 changes (currently stale from `2026-11-10`).
 - [ ] **NSIS Upgrade Over Existing Profile**: Run `resumecue-1.0.0-setup.exe` over an existing M8 installation and confirm `%APPDATA%\ResumeCue` and Chrome Native Messaging registration remain intact.
 - [ ] **Dark-Only Milled Graphite Visual Audit**: Verify zero horizontal overflow, overlapping controls, or clipped text at **`1366x768`** and **`1920x1080`** across Dashboard (`RecoveryBanner` expanded with timeline), Activity (`Work Sessions` + `Recovery History`), Checkpoints, Analytics, and Settings.

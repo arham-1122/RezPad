@@ -3,7 +3,7 @@
 **Date:** 2026-11-28  
 **Branch / Baseline HEAD:** `master` (`aa4c217b608a234c1d47b12fb181ec3a01d86c74`, clean working tree preserved; no commits or pushes made)  
 **Primary Compatibility Data Preserved:** `%APPDATA%\ResumeCue\` untouched (`Admin` local profile)  
-**Prior M12 Release Snapshot Preserved:** `C:\Users\Admin\Desktop\RezPad-M12-Dist-Snapshot\` (`4` files including M12 `SHA256SUMS.txt`)
+**Prior M12 Release Snapshot Preserved:** `<user-desktop>\\RezPad-M12-Dist-Snapshot\` (`4` files including M12 `SHA256SUMS.txt`)
 
 ---
 

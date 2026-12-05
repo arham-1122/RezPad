@@ -194,16 +194,15 @@ describe('ResumeCue Production QA Verification Suite', () => {
       expect(content).not.toContain('DeleteRegKey HKCU "Software\\Google\\Chrome\\NativeMessagingHosts"')
     })
 
-    it('com.resumecue.native_host.json uses valid executable path and valid extension origin', () => {
+    it('com.resumecue.native_host.json uses portable template and valid extension origin', () => {
       const manifestPath = resolve(__dirname, '../native-host/com.resumecue.native_host.json')
       expect(existsSync(manifestPath)).toBe(true)
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8').replace(/^\uFEFF/, ''))
 
       expect(manifest.name).toBe('com.resumecue.native_host')
       expect(manifest.type).toBe('stdio')
-      // Path must resolve to the valid native host binary executable
-      expect(manifest.path.endsWith('resumecue-host.exe')).toBe(true)
-      expect(existsSync(manifest.path)).toBe(true)
+      expect(manifest.path).toBe('resumecue-host.exe')
+      expect(existsSync(resolve(__dirname, '../native-host/resumecue-host.exe'))).toBe(true)
       expect(manifest.allowed_origins).toContain(
         'chrome-extension://mckmebgbfmfijinodnhamikhjcmgogdf/'
       )
@@ -398,7 +397,8 @@ describe('ResumeCue Production QA Verification Suite', () => {
       mockDialog.showMessageBoxSync.mockReturnValueOnce(1)
 
       const result = await backupService.importBackup()
-      expect(result.success).toBe(true)
+      expect(result.success).toBe(false)
+      expect(result.errorCode).toBe('INVALID_ATTACHMENT_PATH')
 
       // Verify that the file was NOT created outside userData attachments
       const maliciousTarget = join(mockApp.getPath('userData'), 'evil_script.bat')

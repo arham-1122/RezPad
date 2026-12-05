@@ -17,7 +17,7 @@ export const MasterSwitch: React.FC<MasterSwitchProps> = ({
   }
 
   return (
-    <div className="master-switch-card">
+    <div className={`master-switch-card ${status.enabled ? 'monitoring-on' : ''}`}>
       <div className="master-switch-label-group">
         <span className="master-switch-title">Session Monitoring</span>
         <span className="master-switch-status-text">

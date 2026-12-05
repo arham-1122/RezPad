@@ -1,3 +1,4 @@
+import type Database from 'better-sqlite3'
 import { Notification, shell, BrowserWindow } from 'electron'
 import {
   RecoveryContext,
@@ -92,6 +93,11 @@ export class ContextRecoveryService {
   private _activityRepo: ActivityRepository | null = null
   private _checkpointRepo: CheckpointRepository | null = null
   private _preferencesRepo: PreferencesRepository | null = null
+  private _hasCustomInterruptionRepo: boolean = false
+  private _hasCustomActivityRepo: boolean = false
+  private _hasCustomCheckpointRepo: boolean = false
+  private _hasCustomPreferencesRepo: boolean = false
+  private _cachedReposDb: Database.Database | null = null
 
   private _currentAwayId: string | null = null
   private _awayEpoch: number | null = null
@@ -115,6 +121,10 @@ export class ContextRecoveryService {
       this._activityRepo = getWindowOrOptions.activityRepo || null
       this._checkpointRepo = getWindowOrOptions.checkpointRepo || null
       this._preferencesRepo = getWindowOrOptions.preferencesRepo || null
+      this._hasCustomInterruptionRepo = Boolean(getWindowOrOptions.interruptionRepo)
+      this._hasCustomActivityRepo = Boolean(getWindowOrOptions.activityRepo)
+      this._hasCustomCheckpointRepo = Boolean(getWindowOrOptions.checkpointRepo)
+      this._hasCustomPreferencesRepo = Boolean(getWindowOrOptions.preferencesRepo)
       this._monitoring =
         getWindowOrOptions.monitoring ||
         (typeof this._inactivity.getMonitoringService === 'function'
@@ -139,30 +149,58 @@ export class ContextRecoveryService {
     this._inactivity.onCancelAway(() => this.handleCancelAway())
   }
 
+  private ensureFreshDefaultRepos(): Database.Database {
+    const db = getDatabaseManager().getDatabase()
+    if (this._cachedReposDb !== db) {
+      this._cachedReposDb = db
+      if (!this._hasCustomInterruptionRepo) this._interruptionRepo = null
+      if (!this._hasCustomActivityRepo) this._activityRepo = null
+      if (!this._hasCustomCheckpointRepo) this._checkpointRepo = null
+      if (!this._hasCustomPreferencesRepo) this._preferencesRepo = null
+    }
+    return db
+  }
+
   private get interruptionRepo(): InterruptionRepository {
+    if (this._hasCustomInterruptionRepo && this._interruptionRepo) {
+      return this._interruptionRepo
+    }
+    const db = this.ensureFreshDefaultRepos()
     if (!this._interruptionRepo) {
-      this._interruptionRepo = new InterruptionRepository(getDatabaseManager().getDatabase())
+      this._interruptionRepo = new InterruptionRepository(db)
     }
     return this._interruptionRepo
   }
 
   private get activityRepo(): ActivityRepository {
+    if (this._hasCustomActivityRepo && this._activityRepo) {
+      return this._activityRepo
+    }
+    const db = this.ensureFreshDefaultRepos()
     if (!this._activityRepo) {
-      this._activityRepo = new ActivityRepository(getDatabaseManager().getDatabase())
+      this._activityRepo = new ActivityRepository(db)
     }
     return this._activityRepo
   }
 
   private get checkpointRepo(): CheckpointRepository {
+    if (this._hasCustomCheckpointRepo && this._checkpointRepo) {
+      return this._checkpointRepo
+    }
+    const db = this.ensureFreshDefaultRepos()
     if (!this._checkpointRepo) {
-      this._checkpointRepo = new CheckpointRepository(getDatabaseManager().getDatabase())
+      this._checkpointRepo = new CheckpointRepository(db)
     }
     return this._checkpointRepo
   }
 
   private get preferencesRepo(): PreferencesRepository {
+    if (this._hasCustomPreferencesRepo && this._preferencesRepo) {
+      return this._preferencesRepo
+    }
+    const db = this.ensureFreshDefaultRepos()
     if (!this._preferencesRepo) {
-      this._preferencesRepo = new PreferencesRepository(getDatabaseManager().getDatabase())
+      this._preferencesRepo = new PreferencesRepository(db)
     }
     return this._preferencesRepo
   }

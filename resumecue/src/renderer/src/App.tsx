@@ -189,22 +189,24 @@ function App(): React.JSX.Element {
           <div className="sidebar-header">
             <div className="brand-wrapper">
               <div className="brand-logo-icon">
-                <LogoIcon size={20} />
+                <LogoIcon size={20} alt="RezPad" />
               </div>
               <div>
                 <div className="brand-name">
                   RezPad
                   <span className="brand-badge">v1.0.0</span>
                 </div>
-                <div className="brand-tagline">Local Context Recovery</div>
+                <div className="brand-tagline">Pick up where you left off.</div>
               </div>
             </div>
           </div>
 
+          <div className="sidebar-section-label">Workspace</div>
           <nav className="sidebar-nav" aria-label="Main Navigation">
             <button
               className={`nav-link-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
               onClick={() => setActiveTab('dashboard')}
+              aria-current={activeTab === 'dashboard' ? 'page' : undefined}
             >
               <DashboardIcon size={16} />
               <span>Dashboard</span>
@@ -213,6 +215,7 @@ function App(): React.JSX.Element {
             <button
               className={`nav-link-btn ${activeTab === 'activity' ? 'active' : ''}`}
               onClick={() => setActiveTab('activity')}
+              aria-current={activeTab === 'activity' ? 'page' : undefined}
             >
               <ActivityIcon size={16} />
               <span>Activity</span>
@@ -222,6 +225,7 @@ function App(): React.JSX.Element {
             <button
               className={`nav-link-btn ${activeTab === 'checkpoints' ? 'active' : ''}`}
               onClick={() => setActiveTab('checkpoints')}
+              aria-current={activeTab === 'checkpoints' ? 'page' : undefined}
             >
               <CheckpointIcon size={16} />
               <span>Checkpoints</span>
@@ -231,6 +235,7 @@ function App(): React.JSX.Element {
             <button
               className={`nav-link-btn ${activeTab === 'analytics' ? 'active' : ''}`}
               onClick={() => setActiveTab('analytics')}
+              aria-current={activeTab === 'analytics' ? 'page' : undefined}
             >
               <BarChartIcon size={16} />
               <span>Analytics & Reports</span>
@@ -239,6 +244,7 @@ function App(): React.JSX.Element {
             <button
               className={`nav-link-btn ${activeTab === 'settings' ? 'active' : ''}`}
               onClick={() => setActiveTab('settings')}
+              aria-current={activeTab === 'settings' ? 'page' : undefined}
             >
               <SettingsIcon size={16} />
               <span>Settings & Privacy</span>

@@ -1,7 +1,7 @@
 # REFLOW — MILESTONE 8 FINAL ACCEPTANCE AUDIT
 
 **Audit Target:** Milestone 8 — Complete UI/UX Redesign (`docs/MILESTONE_8_COMPLETE_IMPLEMENTATION_REPORT.md` vs. actual workspace implementation)  
-**Workspace Audited:** `c:\Users\Admin\Desktop\ResumeCue\resumecue`  
+**Workspace Audited:** `<repo-root>\resumecue`  
 **Audit Date:** 2026-11-11  
 **Audit Method:** Independent read-only static inspection of source/CSS/configuration/test files, cross-file CSS/TSX selector & token verification, TypeScript compilation, ESLint analysis, and Vitest test execution (no application files were modified).  
 **Final Recommendation:** **`REJECTED`**
@@ -42,7 +42,7 @@ Most critically, a stylesheet-to-JSX disconnect leaves multiple primary user wor
 
 ## 2. Verified Automated Test & Static Analysis Results
 
-All checks below were executed directly against `c:\Users\Admin\Desktop\ResumeCue\resumecue` without modifying repository files.
+All checks below were executed directly against `<repo-root>\resumecue` without modifying repository files.
 
 ### 2.1 TypeScript Compilation (`npm --prefix resumecue run typecheck`)
 - **Result:** **PASS (Exit Code 0)**

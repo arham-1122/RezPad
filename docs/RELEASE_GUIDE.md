@@ -33,7 +33,8 @@
 ## 3. Upgrade & Data Continuity Guide
 
 - **Upgrading from ResumeCue or Reflow:** Run `RezPad-1.0.0-setup.exe`. Existing user data remains at `%APPDATA%\ResumeCue\` (`resumecue.db`, WAL/SHM files, and `attachments\{audio,screenshots}`), pinned cleanly at process startup before service initialization.
-- **Backup Compatibility:** Settings -> Data Backup exports `.rcbackup` archives (`rezpad-backup-YYYY-MM-DD.rcbackup`). Restores accept archives created by **RezPad**, **Reflow**, and **ResumeCue**, verify SHA-256 database and attachment checksums, keep a `.pre-restore-bak` safety copy, and refresh checkpoints and user preferences immediately.
+- **Backup Compatibility & Transactional Restore:** Settings -> Data Backup exports `.rcbackup` archives (`rezpad-backup-YYYY-MM-DD.rcbackup`) with `wal_checkpoint(TRUNCATE)` and SHA-256 verification. Restoring **replaces** existing checkpoints, activity history, and attachments (rather than merging); it enforces streaming decompression limits, accepts archives created by **RezPad**, **Reflow**, and **ResumeCue**, requires exact SHA-256 and `PRAGMA integrity_check` + `PRAGMA foreign_key_check` validation in staging before touching live data, snapshots original database + attachments inside a crash-safe restore journal, rolls back both database and attachments automatically on failure, recovers interrupted restores safely at startup, and preserves a `.pre-restore-bak` copy.
+- **Known Backup Limitations:** Unpacked legacy exports without per-attachment hashes rely on schema v4 migration + `foreign_key_check`; interactive Windows power-loss tests remain outside automated CI until external VM testing completes.
 
 ---
 
@@ -65,7 +66,7 @@ npm run build:win
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-release.ps1
 ```
 
-If `CSC_LINK` (or `WIN_CSC_LINK`) is not set, `npm run build:win` skips signing and `prepare-release.ps1` reports `RELEASE_SIGNING_STATUS=UNSIGNED`. Passing `-RequireSigned` to `prepare-release.ps1` fails the release check if any executable or installer is unsigned, and `-OutputChecksumFile SHA256SUMS-RC.txt` lets Release Candidate checksums be recorded alongside existing manifests.
+If `CSC_LINK` (or `WIN_CSC_LINK`) is not set, `npm run build:win` skips signing and `prepare-release.ps1` reports `RELEASE_SIGNING_STATUS=UNSIGNED` (**CODE SIGNING: BLOCKED — EXTERNAL CERTIFICATE REQUIRED** for trusted public release). Passing `-RequireSigned` to `prepare-release.ps1` fails the release check if any executable or installer is unsigned, and `-OutputChecksumFile SHA256SUMS-RC.txt` lets Release Candidate checksums be recorded alongside existing manifests.
 
 ---
 

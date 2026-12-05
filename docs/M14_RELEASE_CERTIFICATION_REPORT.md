@@ -48,7 +48,7 @@ Status taxonomy used throughout this report: **PASS**, **FAIL**, **NOT VERIFIED*
 | Packaged `configure-manifest.ps1` via `$env:REFLOW_INSTDIR` (isolated `%TEMP%` matrix) | **PASS** | `Exit=0`, `ValidJSON=True`, `UTF8_NoBOM=True`, `PathMatch=True` across `Standard\RezPad`, `Program Files (x86)\RezPad & App`, and `O'Connor Café\RezPad v1.0` |
 | Live NSIS GUI install (standard & special-char paths) | **NOT VERIFIED / BLOCKED** | Blocked on this host to protect `Admin` `%APPDATA%\ResumeCue` and live dev session; queued for external Windows VM |
 | Desktop / Start Menu shortcuts & Add/Remove Programs UI | **NOT VERIFIED / BLOCKED** | Queued for external Windows VM |
-| Live HKCU native-host registry creation/cleanup by NSIS | **NOT VERIFIED / BLOCKED** | Currently `HKCU\...\com.resumecue.native_host` points to repo dev manifest (`C:\Users\Admin\Desktop\ResumeCue\resumecue\native-host\com.resumecue.native_host.json`); untouched |
+| Live HKCU native-host registry creation/cleanup by NSIS | **NOT VERIFIED / BLOCKED** | Currently `HKCU\...\com.resumecue.native_host` points to repo dev manifest (`<repo-root>\resumecue\native-host\com.resumecue.native_host.json`); untouched |
 | Single-instance second launch, upgrade over existing install, DB/attachment continuity, uninstall data retention (`deleteAppDataOnUninstall: false`), reinstall | **NOT VERIFIED / BLOCKED** | Queued for external Windows VM |
 
 ---

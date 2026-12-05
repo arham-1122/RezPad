@@ -1,6 +1,6 @@
 # REFLOW — MILESTONE 9: TEST REPORT
 
-**Workspace**: `c:\Users\Admin\Desktop\ResumeCue\resumecue`  
+**Workspace**: `<repo-root>\resumecue`  
 **Test Framework**: Vitest `v5.1.0`  
 **Run Mode**: Complete sequential pipeline executed after final source & test edits
 
@@ -8,7 +8,7 @@
 
 ## 1. Exact Verification Commands & Observed Results
 
-Executed inside `c:\Users\Admin\Desktop\ResumeCue\resumecue`:
+Executed inside `<repo-root>\resumecue`:
 
 ```powershell
 npm run lint
@@ -25,9 +25,9 @@ npm run build
 
 ---
 
-## 2. Milestone 9 Test Suite Coverage ([milestone9Recovery.test.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/test/milestone9Recovery.test.ts) & [milestone9Remediation.test.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/test/milestone9Remediation.test.ts))
+## 2. Milestone 9 Test Suite Coverage ([milestone9Recovery.test.ts](../resumecue/test/milestone9Recovery.test.ts) & [milestone9Remediation.test.ts](../resumecue/test/milestone9Remediation.test.ts))
 
-### A. Core M9 Recovery Suite ([milestone9Recovery.test.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/test/milestone9Recovery.test.ts))
+### A. Core M9 Recovery Suite ([milestone9Recovery.test.ts](../resumecue/test/milestone9Recovery.test.ts))
 
 All **12** core M9 tests passed (`26582ms` suite runtime including 100k database seeding):
 
@@ -46,7 +46,7 @@ All **12** core M9 tests passed (`26582ms` suite runtime including 100k database
 | **6. UI Rendering & Scale** | `renders upgraded RecoveryBanner and ActivityView cleanly with M9 session & timeline markup` | Server-side React `renderToStaticMarkup` confirms `Strong Context`, `Direct Match`, `Reconstructed Work Session`, `Activity Log`, `Work Sessions`, and `Recovery History` render with zero runtime errors. |
 | **6. UI Rendering & Scale** | `reconstructs context and paginated recovery history in <200ms over a 100,000-row activity database` | Seeds 100,000 SQLite rows cleanly and measures `assemble=16.75ms`, `workSessions=43.82ms`, `history=18.36ms` (`14727ms` total test runtime). |
 
-### B. Final Remediation Suite ([milestone9Remediation.test.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/test/milestone9Remediation.test.ts))
+### B. Final Remediation Suite ([milestone9Remediation.test.ts](../resumecue/test/milestone9Remediation.test.ts))
 
 All **9** remediation verification tests passed (`3162ms` total suite runtime):
 
@@ -73,5 +73,5 @@ Every existing Milestone 1–8 suite executed and passed (`188/188` existing tes
 
 ## 4. What Was Not Tested Here (Explicit Scope Boundary)
 
-This verification run executed automated Vitest/Node/SSR and React `createRoot` headless DOM component tests, Electron Vite bundling, TypeScript checks, and ESLint in a CLI environment. **Interactive Windows Desktop GUI checks** (live Windows desktop tray interaction, live Chrome native extension pipe over OS windows, real screen lock/sleep resume UX, audio playback through Chromium speakers, visual layout inspection at `1366x768` and `1920x1080`, and NSIS installer upgrade over an existing M8 user profile) were NOT executed here and require manual execution on Windows per [MILESTONE_9_MANUAL_VALIDATION.md](file:///c:/Users/Admin/Desktop/ResumeCue/docs/MILESTONE_9_MANUAL_VALIDATION.md).
+This verification run executed automated Vitest/Node/SSR and React `createRoot` headless DOM component tests, Electron Vite bundling, TypeScript checks, and ESLint in a CLI environment. **Interactive Windows Desktop GUI checks** (live Windows desktop tray interaction, live Chrome native extension pipe over OS windows, real screen lock/sleep resume UX, audio playback through Chromium speakers, visual layout inspection at `1366x768` and `1920x1080`, and NSIS installer upgrade over an existing M8 user profile) were NOT executed here and require manual execution on Windows per [MILESTONE_9_MANUAL_VALIDATION.md](../docs/MILESTONE_9_MANUAL_VALIDATION.md).
 

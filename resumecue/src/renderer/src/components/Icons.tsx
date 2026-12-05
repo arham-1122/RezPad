@@ -1,10 +1,21 @@
 import React from 'react'
+import rezpadMarkPng from '../assets/rezpad-mark.png'
+import rezpadLogoTilePng from '../assets/rezpad-logo.png'
 
-export const LogoIcon: React.FC<{ size?: number; className?: string }> = ({ size = 18, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <polygon points="5 3 19 12 5 21 5 3"></polygon>
-    <line x1="19" y1="5" x2="19" y2="19"></line>
-  </svg>
+export const LogoIcon: React.FC<{
+  size?: number
+  className?: string
+  variant?: 'mark' | 'tile'
+  alt?: string
+}> = ({ size = 20, className, variant = 'mark', alt = '' }) => (
+  <img
+    src={variant === 'tile' ? rezpadLogoTilePng : rezpadMarkPng}
+    alt={alt}
+    width={size}
+    height={size}
+    draggable={false}
+    className={className ? `rezpad-brand-img ${className}` : 'rezpad-brand-img'}
+  />
 )
 
 export const DashboardIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (

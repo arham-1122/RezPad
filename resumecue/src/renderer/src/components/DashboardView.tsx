@@ -142,6 +142,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         }
       />
 
+      {/* Workspace Overview Strip */}
+      <div className="dashboard-summary-strip" aria-label="Workspace overview">
+        <div className="dashboard-summary-item">
+          <div className="dashboard-summary-meta">
+            <span className="dashboard-summary-label">Privacy Gate</span>
+            <span className="dashboard-summary-value">
+              {status.enabled ? (isAway ? 'Paused (Away)' : 'Monitoring Active') : 'OFF — Enforced'}
+            </span>
+          </div>
+          <ShieldIcon size={16} />
+        </div>
+
+        <div className="dashboard-summary-item">
+          <div className="dashboard-summary-meta">
+            <span className="dashboard-summary-label">Chrome Companion</span>
+            <span className="dashboard-summary-value">
+              {liveActivity.isExtensionConnected ? 'Connected' : 'Standby'}
+            </span>
+          </div>
+          <GlobeIcon size={16} />
+        </div>
+
+        <div className="dashboard-summary-item">
+          <div className="dashboard-summary-meta">
+            <span className="dashboard-summary-label">Saved Checkpoints</span>
+            <span className="dashboard-summary-value">{checkpoints.length} Local</span>
+          </div>
+          <CheckpointIcon size={16} />
+        </div>
+      </div>
+
       {/* Monitoring Status Strip */}
       <div
         className={`notice-banner ${

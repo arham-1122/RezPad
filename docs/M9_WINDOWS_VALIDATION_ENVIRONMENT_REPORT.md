@@ -1,8 +1,8 @@
 # Reflow Milestone 9 — Windows Validation Environment Report
 
 **Date:** November 14, 2026  
-**Project Path:** `C:\Users\Admin\Desktop\ResumeCue\resumecue`  
-**Profile Location:** `C:\Users\Admin\AppData\Roaming\resumecue`  
+**Project Path:** `<repo-root>\resumecue`  
+**Profile Location:** `%APPDATA%\\resumecue`  
 **Status:** Validation Environment Inspection Complete — Blockers & Preconditions Identified  
 **Mode:** Preparation-Only (Read-Only Inspection; Zero Destructive Actions)
 
@@ -22,7 +22,7 @@ Before executing manual Windows validation tests for **Milestone 9: Context Reco
 | Area | Status | Key Finding |
 |---|---|---|
 | **Reflow Processes** | ⚠️ **ACTIVE** | `electron.exe` (3 processes, Main PID 10348) and `resumecue-host.exe` (PID 1804) are running. |
-| **Active Profile** | ℹ️ **FOUND** | Located at `%APPDATA%\resumecue` (`C:\Users\Admin\AppData\Roaming\resumecue`). Note: `%APPDATA%\ResumeCue` does not exist. |
+| **Active Profile** | ℹ️ **FOUND** | Located at `%APPDATA%\resumecue` (`%APPDATA%\\resumecue`). Note: `%APPDATA%\ResumeCue` does not exist. |
 | **SQLite Database** | 🔒 **LOCKED (WAL)** | `resumecue.db` (212 KB) + `resumecue.db-wal` (157 KB) + `resumecue.db-shm` (32 KB). Schema is already **Version 5**. |
 | **Media Attachments** | 🟢 **INTACT** | 4 files (2 audio, 2 screenshots) totaling ~942 KB, exactly matching the 4 records in the `attachments` table. |
 | **Backup Readiness** | ⚠️ **CONDITIONAL** | Database is currently locked by active Electron process. Safe backup requires application closure or SQLite backup API. |
@@ -38,20 +38,20 @@ A complete query of Windows processes (`Get-CimInstance Win32_Process`) identifi
 
 ### 1.1 Electron Instances
 - **Main Process (PID 10348)**
-  - **Executable:** `C:\Users\Admin\Desktop\ResumeCue\resumecue\node_modules\electron\dist\electron.exe`
-  - **Command Line:** `"C:\Users\Admin\Desktop\ResumeCue\resumecue\node_modules\electron\dist\electron.exe" .`
-  - **Working Directory:** `C:\Users\Admin\Desktop\ResumeCue\resumecue`
+  - **Executable:** `<repo-root>\resumecue\node_modules\electron\dist\electron.exe`
+  - **Command Line:** `"<repo-root>\resumecue\node_modules\electron\dist\electron.exe" .`
+  - **Working Directory:** `<repo-root>\resumecue`
   - **Parent Process:** PowerShell (PID 9104)
   - **State:** Running actively; holds the master database handle, named pipe server, and window manager.
 - **GPU Subprocess (PID 8668)**
-  - **Command Line:** `"C:\Users\Admin\Desktop\ResumeCue\resumecue\node_modules\electron\dist\electron.exe" --type=gpu-process ... --user-data-dir="C:\Users\Admin\AppData\Roaming\resumecue"`
+  - **Command Line:** `"<repo-root>\resumecue\node_modules\electron\dist\electron.exe" --type=gpu-process ... --user-data-dir="%APPDATA%\\resumecue"`
 - **Renderer Subprocess (PID 13552)**
-  - **Command Line:** `"C:\Users\Admin\Desktop\ResumeCue\resumecue\node_modules\electron\dist\electron.exe" --type=renderer ... --user-data-dir="C:\Users\Admin\AppData\Roaming\resumecue"`
+  - **Command Line:** `"<repo-root>\resumecue\node_modules\electron\dist\electron.exe" --type=renderer ... --user-data-dir="%APPDATA%\\resumecue"`
 
 ### 1.2 Chrome Native Messaging Host
 - **Host Process (PID 1804)**
-  - **Executable:** `C:\Users\Admin\Desktop\ResumeCue\resumecue\native-host\resumecue-host.exe`
-  - **Command Line:** `"C:\Users\Admin\Desktop\ResumeCue\resumecue\native-host\resumecue-host.exe"`
+  - **Executable:** `<repo-root>\resumecue\native-host\resumecue-host.exe`
+  - **Command Line:** `"<repo-root>\resumecue\native-host\resumecue-host.exe"`
   - **State:** Running actively; connected to stdio from Google Chrome and forwarding messages to the Reflow Named Pipe.
 
 > [!WARNING]
@@ -63,12 +63,12 @@ A complete query of Windows processes (`Get-CimInstance Win32_Process`) identifi
 
 Inspection of `%APPDATA%` revealed the following directory layout:
 
-- `C:\Users\Admin\AppData\Roaming\ResumeCue` — **Does not exist**.
-- `C:\Users\Admin\AppData\Roaming\resumecue` — **Active Profile Directory** (lowercase name assigned by Electron `app.name`).
+- `%APPDATA%\\ResumeCue` — **Does not exist**.
+- `%APPDATA%\\resumecue` — **Active Profile Directory** (lowercase name assigned by Electron `app.name`).
 
 ### Detailed Profile Inventory:
 ```text
-C:\Users\Admin\AppData\Roaming\resumecue\
+%APPDATA%\\resumecue\
 ├── attachments\
 │   ├── audio\
 │   │   ├── b5d739ae-1e45-4468-9d73-9f0f68976a21.webm  (98,047 bytes, 2026-11-10 11:34:00)
@@ -96,7 +96,7 @@ C:\Users\Admin\AppData\Roaming\resumecue\
 
 ## 3. Database and Attachment Inspection (Read-Only)
 
-A non-invasive, read-only inspection script (`better-sqlite3` in `readonly: true` mode) verified the schema and data contents of `C:\Users\Admin\AppData\Roaming\resumecue\resumecue.db`:
+A non-invasive, read-only inspection script (`better-sqlite3` in `readonly: true` mode) verified the schema and data contents of `%APPDATA%\\resumecue\resumecue.db`:
 
 ### 3.1 Schema Version & Integrity
 - **`PRAGMA user_version`:** `5` (The active profile has already been migrated to Milestone 9 Schema Version 5).
@@ -144,12 +144,12 @@ Restoring this snapshot to `%APPDATA%\resumecue` on any Windows workstation runn
 
 ### 5.1 Windows Registry Inspection
 - **Hive:** `HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.resumecue.native_host`
-- **Default Value:** `C:\Users\Admin\Desktop\ResumeCue\resumecue\native-host\com.resumecue.native_host.json`
+- **Default Value:** `<repo-root>\resumecue\native-host\com.resumecue.native_host.json`
 - **Status:** **VERIFIED & PRESENT**.
 - **System-Wide Hive (`HKLM`):** Not present (expected; per-user install pattern).
 
 ### 5.2 Host Manifest Configuration
-File: `C:\Users\Admin\Desktop\ResumeCue\resumecue\native-host\com.resumecue.native_host.json`
+File: `<repo-root>\resumecue\native-host\com.resumecue.native_host.json`
 ```json
 {
   "name": "com.resumecue.native_host",
@@ -163,8 +163,8 @@ File: `C:\Users\Admin\Desktop\ResumeCue\resumecue\native-host\com.resumecue.nati
 ```
 
 ### 5.3 Host Binary & Chrome Extension Alignment
-- **Host Binary:** `C:\Users\Admin\Desktop\ResumeCue\resumecue\native-host\resumecue-host.exe` (15,360 bytes, Last Modified: Nov 9, 2026). Present and executable.
-- **Chrome Extension Manifest:** `C:\Users\Admin\Desktop\ResumeCue\resumecue\extensions\chrome\manifest.json` specifies `"key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA..."`.
+- **Host Binary:** `<repo-root>\resumecue\native-host\resumecue-host.exe` (15,360 bytes, Last Modified: Nov 9, 2026). Present and executable.
+- **Chrome Extension Manifest:** `<repo-root>\resumecue\extensions\chrome\manifest.json` specifies `"key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA..."`.
 - **Extension ID Derivation:** The key deterministically generates Extension ID: `mckmebgbfmfijinodnhamikhjcmgogdf`.
 - **Conclusion:** Chrome Native Messaging registration is fully valid and active.
 
@@ -181,7 +181,7 @@ const userDataPath = app?.getPath ? app.getPath('userData') : path.join(process.
 ```
 When Electron is launched with the standard Chromium CLI switch:
 ```powershell
---user-data-dir="C:\Users\Admin\AppData\Roaming\resumecue-test-m9"
+--user-data-dir="%APPDATA%\\resumecue-test-m9"
 ```
 Electron routes all `app.getPath('userData')` requests, the SQLite database (`resumecue.db`), and `attachments/` to `resumecue-test-m9`.
 
@@ -245,20 +245,20 @@ Follow this exact sequence to safely transition from the preparation phase into 
 ### Step 2: Create Baseline Offline Backup
 - With Reflow closed and WAL checkpointed, execute:
   ```powershell
-  New-Item -ItemType Directory -Force -Path "C:\Users\Admin\Desktop\ResumeCue\backups\pre_m9_validation_snapshot"
-  Copy-Item -Path "C:\Users\Admin\AppData\Roaming\resumecue\*" -Destination "C:\Users\Admin\Desktop\ResumeCue\backups\pre_m9_validation_snapshot" -Recurse
+  New-Item -ItemType Directory -Force -Path "<repo-root>\backups\pre_m9_validation_snapshot"
+  Copy-Item -Path "%APPDATA%\\resumecue\*" -Destination "<repo-root>\backups\pre_m9_validation_snapshot" -Recurse
   ```
 - This guarantees zero risk of data loss.
 
 ### Step 3: Rebuild Application Bundles
-- In `C:\Users\Admin\Desktop\ResumeCue\resumecue`:
+- In `<repo-root>\resumecue`:
   ```powershell
   npm run build
   ```
   This will compile fresh bundles in `out/main`, `out/preload`, and `out/renderer` containing all M9 context recovery logic and remediation fixes.
 
 ### Step 4: Rebuild Windows Packaged Installer
-- In `C:\Users\Admin\Desktop\ResumeCue\resumecue`:
+- In `<repo-root>\resumecue`:
   ```powershell
   npm run build:win
   ```
@@ -267,7 +267,7 @@ Follow this exact sequence to safely transition from the preparation phase into 
 ### Step 5: Execute Manual Validation in Isolated Test Profile
 - Launch Reflow targeting a fresh, isolated test directory:
   ```powershell
-  & "C:\Users\Admin\Desktop\ResumeCue\resumecue\node_modules\electron\dist\electron.exe" . --user-data-dir="C:\Users\Admin\AppData\Roaming\resumecue-test-m9"
+  & "<repo-root>\resumecue\node_modules\electron\dist\electron.exe" . --user-data-dir="%APPDATA%\\resumecue-test-m9"
   ```
 - Validate:
   1. **New Boot:** Clean profile initialization, table creation, default settings.

@@ -318,7 +318,7 @@ describe('Milestone 5: Context Recovery, Interruption Detection & Production Fea
         applicationName: 'VS Code',
         processName: 'Code.exe',
         processId: 4412,
-        executablePath: 'C:\\Users\\Admin\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
+        executablePath: 'C:\\Users\\Test\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
         windowTitle: 'migrations.ts - ResumeCue',
         startedAt: new Date(Date.now() - 300000).toISOString()
       })

@@ -7,8 +7,8 @@ import {
   BackupRestoreResult
 } from '../../../shared/types'
 import {
+  LogoIcon,
   ShieldIcon,
-  LockIcon,
   GlobeIcon,
   KeyIcon,
   CheckIcon,
@@ -209,12 +209,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onBackupRestored }) 
         await onBackupRestored?.()
         setBackupStatus({
           type: 'success',
-          text: `Backup restored successfully! ${res.checkpointsRestored} checkpoints, ${res.activitiesRestored} activities, and ${res.attachmentsRestored} attachments recovered.`
+          text: `Backup restored cleanly! ${res.checkpointsRestored} checkpoints, ${res.activitiesRestored} activities, and ${res.attachmentsRestored} attachments verified.`
         })
       } else {
+        const prefix = res.rolledBack
+          ? 'Restore failed and previous data was rolled back intact: '
+          : res.partialRecovery
+          ? 'Restore recovery warning: '
+          : ''
         setBackupStatus({
           type: 'error',
-          text: res.error || 'Backup restore was cancelled or failed verification.'
+          text: `${prefix}${res.error || 'Backup restore was cancelled or failed verification.'}`
         })
       }
     } catch (err: unknown) {
@@ -349,10 +354,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onBackupRestored }) 
 
         <div className="backup-section-content">
           <p className="backup-description">
-            Your data is stored exclusively on your local machine in SQLite. You can export a full 
-            standalone <code>.rcbackup</code> archive file containing your entire history, audio files, 
-            and screenshots. Backups can be archived safely or restored onto any RezPad installation.
+            Your data is stored exclusively on your local machine in SQLite. Exporting creates a
+            verified <code>.rcbackup</code> archive containing your database snapshot, audio notes,
+            and screenshots. Restoring validates archive checksums and SQLite integrity before{' '}
+            <strong>replacing</strong> existing data (with transactional rollback protection).
           </p>
+
+          <div className="backup-safety-note">
+            <ShieldIcon size={14} />
+            <span>
+              <strong>Restore Safety Guarantee:</strong> Export is completely non-destructive. Import always validates checksums and database integrity inside an isolated staging directory and automatically creates a recovery snapshot before replacing active data.
+            </span>
+          </div>
 
           <div className="backup-actions-row">
             <button
@@ -620,13 +633,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onBackupRestored }) 
         <div className="section-header">
           <div>
             <h2 className="section-title">
-              <LockIcon size={16} />
-              Runtime Environment
+              <LogoIcon size={18} variant="tile" alt="RezPad" />
+              Runtime Environment &amp; Application Info
             </h2>
             <div className="section-subtitle">
-              Verified Electron container specifications
+              Verified RezPad desktop container specifications
             </div>
           </div>
+          <span className="milestone-badge">Pick up where you left off.</span>
         </div>
 
         <div className="info-grid">

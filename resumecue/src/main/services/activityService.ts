@@ -1,3 +1,4 @@
+import type Database from 'better-sqlite3'
 import { ActivitySession, ActivityFilter, ActivityStatus, AnalyticsSummary } from '../../shared/types'
 import { ActivityRepository } from '../database/activityRepository'
 import { getDatabaseManager } from '../database/db'
@@ -44,6 +45,8 @@ export function isChromeProcess(
  */
 export class ActivityService {
   private _repository: ActivityRepository | null = null
+  private _hasCustomRepository: boolean = false
+  private _cachedDb: Database.Database | null = null
   private _monitoring: IMonitoringService
   private _inactivity: InactivityService
 
@@ -69,6 +72,7 @@ export class ActivityService {
   ) {
     if (repository) {
       this._repository = repository
+      this._hasCustomRepository = true
     }
     this._monitoring = monitoring || monitoringService
     this._inactivity = inactivity || inactivityService
@@ -96,8 +100,12 @@ export class ActivityService {
   }
 
   private get repository(): ActivityRepository {
-    if (!this._repository) {
-      const db = getDatabaseManager().getDatabase()
+    if (this._hasCustomRepository && this._repository) {
+      return this._repository
+    }
+    const db = getDatabaseManager().getDatabase()
+    if (!this._repository || this._cachedDb !== db) {
+      this._cachedDb = db
       this._repository = new ActivityRepository(db)
     }
     return this._repository

@@ -1,6 +1,6 @@
 # REFLOW — MILESTONE 8 REMEDIATION REPORT
 
-**Target Workspace:** `c:\Users\Admin\Desktop\ResumeCue\resumecue`  
+**Target Workspace:** `<repo-root>\resumecue`  
 **Audit Remediated:** `docs/MILESTONE_8_FINAL_ACCEPTANCE_AUDIT.md`  
 **Report Updated:** `docs/MILESTONE_8_COMPLETE_IMPLEMENTATION_REPORT.md`  
 **Date:** 2026-11-11  
@@ -85,7 +85,7 @@ Live interactive Windows desktop GUI verification has **not** been executed in t
 
 ## 5. Observed Final Verification Command Outputs
 
-All verification commands below were executed from `c:\Users\Admin\Desktop\ResumeCue\resumecue` after the final code edit (`EXIT=0` on every step):
+All verification commands below were executed from `<repo-root>\resumecue` after the final code edit (`EXIT=0` on every step):
 
 1. **ESLint (`npm run lint`):**
    - Executed: `eslint --cache .`

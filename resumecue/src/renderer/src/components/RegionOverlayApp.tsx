@@ -63,21 +63,21 @@ export const RegionOverlayApp: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'center',
           height: '100vh',
-          backgroundColor: 'rgba(15, 15, 16, 0.95)',
-          color: '#EDEDED',
-          fontFamily: 'Inter, system-ui, sans-serif',
+          backgroundColor: 'rgba(23, 25, 31, 0.96)',
+          color: '#F4F5F7',
+          fontFamily: "'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, sans-serif",
           gap: '16px'
         }}
       >
-        <p style={{ color: '#E5484D', fontSize: '14px' }}>{error}</p>
+        <p style={{ color: '#F87171', fontSize: '14px' }}>{error}</p>
         <button
           type="button"
           onClick={handleCancel}
           style={{
             padding: '6px 14px',
-            background: '#222225',
-            color: '#EDEDED',
-            border: '1px solid rgba(237, 237, 237, 0.12)',
+            background: '#2B303C',
+            color: '#F4F5F7',
+            border: '1px solid rgba(244, 245, 247, 0.14)',
             borderRadius: '6px',
             cursor: 'pointer'
           }}

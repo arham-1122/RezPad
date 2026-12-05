@@ -3,8 +3,8 @@
 **Date**: 2026-11-10  
 **Auditor**: Independent Software Architecture, Security & QA Reviewer  
 **Scope**: Verification of Milestone 6 Completion Report against the actual workspace  
-**Baseline Workspace**: `c:\Users\Admin\Desktop\ResumeCue`  
-**Application Root**: `c:\Users\Admin\Desktop\ResumeCue\resumecue`  
+**Baseline Workspace**: `<repo-root>`  
+**Application Root**: `<repo-root>\resumecue`  
 **Final Recommendation**: **ACCEPT WITH CONDITIONS**
 
 ---
@@ -101,7 +101,7 @@ When all 18 test files are executed concurrently via `vitest run`, Vitest spawns
 ### Task 3: Session Epoch Implementation & Authorization Verification
 
 #### Code Inspection Evidence:
-1. **Epoch Generation in `MonitoringService`** ([monitoringService.ts](file:///C:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/monitoringService.ts)):
+1. **Epoch Generation in `MonitoringService`** ([monitoringService.ts](../resumecue/src/main/services/monitoringService.ts)):
    - `_epoch` starts at `0`.
    - `startMonitoring()` increments `this._epoch++`.
    - `stopMonitoring()` increments `this._epoch++`.
@@ -111,14 +111,14 @@ When all 18 test files are executed concurrently via `vitest run`, Vitest spawns
        return this._enabled && this._epoch === epoch
      }
      ```
-2. **Screenshot Capture Gate** ([screenshotService.ts](file:///C:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/screenshotService.ts)):
+2. **Screenshot Capture Gate** ([screenshotService.ts](../resumecue/src/main/services/screenshotService.ts)):
    - Line 101 wraps execution in `this._monitoring.executeWithGate('startRegionCapture', async (epoch) => { ... })`.
    - Line 127 checks authorization across the async boundary:
      ```typescript
      const sources = await desktopCapturer.getSources({ ... })
      this._monitoring.assertMonitoringGate('startRegionCapture', epoch)
      ```
-3. **Windows Foreground Tracker Gate** ([windowsTrackerService.ts](file:///C:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/windowsTrackerService.ts)):
+3. **Windows Foreground Tracker Gate** ([windowsTrackerService.ts](../resumecue/src/main/services/windowsTrackerService.ts)):
    - Line 109 captures epoch before async call: `const epoch = this._monitoring.getEpoch()`.
    - Line 112 calls async provider: `const windowInfo = await this._provider.getActiveWindow()`.
    - Lines 115–122 re-validate epoch and standby state:
@@ -126,7 +126,7 @@ When all 18 test files are executed concurrently via `vitest run`, Vitest spawns
      if (!this._monitoring.isEpochValid(epoch)) return
      if (inactivityService && inactivityService.isAway()) return
      ```
-4. **Renderer Voice Recording Gate** ([CheckpointModal.tsx](file:///C:/Users/Admin/Desktop/ResumeCue/resumecue/src/renderer/src/components/CheckpointModal.tsx)):
+4. **Renderer Voice Recording Gate** ([CheckpointModal.tsx](../resumecue/src/renderer/src/components/CheckpointModal.tsx)):
    - Lines 243–253 stop media tracks and cancel recording if monitoring was turned OFF during microphone acquisition:
      ```typescript
      if (!isMonitoringActive) {
@@ -144,7 +144,7 @@ When all 18 test files are executed concurrently via `vitest run`, Vitest spawns
 ### Task 4: Chrome Standby Behavior & Native Messaging Boundaries
 
 #### Code Inspection Evidence:
-1. **Chrome Background Service Worker** ([background.js](file:///C:/Users/Admin/Desktop/ResumeCue/extensions/chrome/background.js)):
+1. **Chrome Background Service Worker** ([background.js](../extensions/chrome/background.js)):
    - Handles `MONITORING_STANDBY`:
      ```javascript
      case 'MONITORING_STANDBY': {
@@ -163,7 +163,7 @@ When all 18 test files are executed concurrently via `vitest run`, Vitest spawns
      ```javascript
      if (!isMonitoringActive || isStandby || !nativePort || !tab) return;
      ```
-2. **Native Host Named Pipe Bridge** ([nativeHostBridge.ts](file:///C:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/nativeHostBridge.ts)):
+2. **Native Host Named Pipe Bridge** ([nativeHostBridge.ts](../resumecue/src/main/services/nativeHostBridge.ts)):
    - Lines 212–225 reject `TAB_ACTIVITY` if `!isMonitoring || isStandby` (using `inactivityService.isAway()`).
    - String truncation: `tabTitle.substring(0, 500)`, `cleanUrl` sanitized and capped at 2,048 chars, `browserName.substring(0, 100)`.
    - Socket buffer protection: frames $> 10\text{ MB}$ or $\le 0\text{ bytes}$ destroy the client connection immediately.
@@ -175,7 +175,7 @@ When all 18 test files are executed concurrently via `vitest run`, Vitest spawns
 ### Task 5: Filesystem Containment, Symlinks & Magic Bytes
 
 #### Code Inspection Evidence:
-1. **Path Traversal Protection** ([attachmentService.ts](file:///C:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/attachmentService.ts)):
+1. **Path Traversal Protection** ([attachmentService.ts](../resumecue/src/main/services/attachmentService.ts)):
    - Replaced vulnerable `startsWith()` with `path.relative()` containment:
      ```typescript
      const rel = relative(baseNormalized, resolved)
@@ -200,7 +200,7 @@ When all 18 test files are executed concurrently via `vitest run`, Vitest spawns
 ### Task 6: Backup Restoration, Staging, Rollback & Uncovered Scenarios
 
 #### Code Inspection Evidence:
-In [backupService.ts](file:///C:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/backupService.ts):
+In [backupService.ts](../resumecue/src/main/services/backupService.ts):
 - Size limits: 500 MB compressed (`MAX_BACKUP_COMPRESSED_BYTES`), 1 GB uncompressed (`MAX_BACKUP_UNCOMPRESSED_BYTES`), 25k attachment count, 50 MB per attachment.
 - Traversal defense: `validateArchiveRelativePath()` sanitizes all entries. Malicious paths are safely skipped without writing external files.
 - Staging sandbox: extracted to `.restore_staging`.
@@ -267,12 +267,12 @@ Milestone 6 followed the **Non-Breaking Migration Directive**: do not rename roo
 
 #### Independent Verification Command:
 ```powershell
-Get-Item 'C:\Users\Admin\Desktop\ResumeCue\resumecue\dist\resumecue-1.0.0-setup.exe'
-Get-FileHash 'C:\Users\Admin\Desktop\ResumeCue\resumecue\dist\resumecue-1.0.0-setup.exe' -Algorithm SHA256
+Get-Item '<repo-root>\resumecue\dist\resumecue-1.0.0-setup.exe'
+Get-FileHash '<repo-root>\resumecue\dist\resumecue-1.0.0-setup.exe' -Algorithm SHA256
 ```
 
 #### Measured Artifact Attributes:
-- **Exact Path**: `C:\Users\Admin\Desktop\ResumeCue\resumecue\dist\resumecue-1.0.0-setup.exe`
+- **Exact Path**: `<repo-root>\resumecue\dist\resumecue-1.0.0-setup.exe`
 - **File Size**: `130,496,630 bytes` (124.45 MB)
 - **Last Modified**: `11/10/2026 7:18:43 PM`
 - **SHA-256 Hash**:

@@ -1,4 +1,5 @@
-import { join, resolve, normalize, relative, isAbsolute } from 'path'
+import type Database from 'better-sqlite3'
+import { join, resolve, dirname, normalize, relative, isAbsolute } from 'path'
 import {
   existsSync,
   mkdirSync,
@@ -7,6 +8,7 @@ import {
   readFileSync,
   renameSync,
   realpathSync,
+  lstatSync,
   readdirSync
 } from 'fs'
 import { randomUUID } from 'crypto'
@@ -82,6 +84,8 @@ export class AttachmentService {
   private _screenshotDir: string
   private _stagingDir: string
   private _repository: AttachmentRepository | null = null
+  private _hasCustomRepository: boolean = false
+  private _cachedDb: Database.Database | null = null
   private _monitoring: IMonitoringService
 
   constructor(customBaseDir?: string, repository?: AttachmentRepository, monitoring?: IMonitoringService) {
@@ -102,6 +106,7 @@ export class AttachmentService {
 
     if (repository) {
       this._repository = repository
+      this._hasCustomRepository = true
     }
     this._monitoring = monitoring || monitoringService
   }
@@ -111,8 +116,12 @@ export class AttachmentService {
   }
 
   private get repository(): AttachmentRepository {
-    if (!this._repository) {
-      const db = getDatabaseManager().getDatabase()
+    if (this._hasCustomRepository && this._repository) {
+      return this._repository
+    }
+    const db = getDatabaseManager().getDatabase()
+    if (!this._repository || this._cachedDb !== db) {
+      this._cachedDb = db
       this._repository = new AttachmentRepository(db)
     }
     return this._repository
@@ -131,6 +140,10 @@ export class AttachmentService {
       throw new Error('Path traversal attack detected: null byte in path')
     }
 
+    if (/^[a-zA-Z]:/.test(relativePath) || relativePath.startsWith('\\\\') || relativePath.startsWith('//') || relativePath.includes(':')) {
+      throw new Error('Path traversal attack detected: drive, UNC, or ADS paths are not permitted')
+    }
+
     if (isAbsolute(relativePath)) {
       throw new Error('Path traversal attack detected: absolute paths are not permitted')
     }
@@ -145,12 +158,20 @@ export class AttachmentService {
       throw new Error('Path traversal attack detected: target escapes attachments directory')
     }
 
-    // Symbolic link containment check if destination exists
-    if (existsSync(resolved)) {
+    // Symbolic link / junction containment check for both existing targets and parent directories
+    const realBase = existsSync(baseNormalized) ? realpathSync(baseNormalized) : baseNormalized
+    const checkChain = resolved
+      ? [baseNormalized, dirname(resolved), resolved]
+      : [baseNormalized]
+    for (const candidate of checkChain) {
+      if (!existsSync(candidate)) continue
       try {
-        const realResolved = realpathSync(resolved)
-        const realBase = existsSync(baseNormalized) ? realpathSync(baseNormalized) : baseNormalized
-        const realRel = relative(realBase, realResolved)
+        const st = lstatSync(candidate)
+        if (st.isSymbolicLink()) {
+          throw new Error('Path traversal attack detected: symbolic link escapes attachments directory')
+        }
+        const realCandidate = realpathSync(candidate)
+        const realRel = relative(realBase, realCandidate)
         if (realRel.startsWith('..') || isAbsolute(realRel)) {
           throw new Error('Path traversal attack detected: symbolic link escapes attachments directory')
         }
@@ -386,7 +407,7 @@ export class AttachmentService {
     const attachmentId = randomUUID()
     const filename = `${attachmentId}${ext}`
     const relativePath = `${subDir}/${filename}`
-    const finalPath = join(this._baseDir, subDir, filename)
+    const finalPath = this.resolveSecurePath(relativePath)
     const stagedPath = join(this._stagingDir, `${attachmentId}.tmp`)
 
     const nowIso = new Date().toISOString()
@@ -473,16 +494,18 @@ export class AttachmentService {
   }
 
   /**
-   * Returns the secure filesystem path of an attachment file for local streaming.
+   * Returns the secure filesystem path and validated relative path of an attachment file for local streaming.
    */
-  public getAttachmentFilePath(id: string): { fullPath: string; mimeType: string } | null {
+  public getAttachmentFilePath(
+    id: string
+  ): { fullPath: string; relativePath: string; mimeType: string } | null {
     const record = this.repository.findById(id)
     if (!record) return null
 
     try {
       const fullPath = this.resolveSecurePath(record.relativePath)
       if (!existsSync(fullPath)) return null
-      return { fullPath, mimeType: record.mimeType }
+      return { fullPath, relativePath: record.relativePath, mimeType: record.mimeType }
     } catch {
       return null
     }

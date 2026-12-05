@@ -106,11 +106,11 @@ export function runScalabilityBenchmark(): BenchmarkMetrics {
   `)
 
   const apps = [
-    { app: 'Visual Studio Code', proc: 'Code.exe', path: 'C:\\Users\\Admin\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe' },
+    { app: 'Visual Studio Code', proc: 'Code.exe', path: 'C:\\Users\\Test\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe' },
     { app: 'Google Chrome', proc: 'chrome.exe', path: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' },
-    { app: 'Slack', proc: 'slack.exe', path: 'C:\\Users\\Admin\\AppData\\Local\\slack\\slack.exe' },
+    { app: 'Slack', proc: 'slack.exe', path: 'C:\\Users\\Test\\AppData\\Local\\slack\\slack.exe' },
     { app: 'Windows Terminal', proc: 'WindowsTerminal.exe', path: 'C:\\Program Files\\WindowsApps\\wt.exe' },
-    { app: 'Figma', proc: 'Figma.exe', path: 'C:\\Users\\Admin\\AppData\\Local\\Figma\\Figma.exe' }
+    { app: 'Figma', proc: 'Figma.exe', path: 'C:\\Users\\Test\\AppData\\Local\\Figma\\Figma.exe' }
   ]
 
   const urls = [

@@ -3,6 +3,7 @@
 # and writes dist/SHA256SUMS.txt without embedding or faking signing certificates.
 
 param(
+  [string]$DistDir = '',
   [string]$OutputChecksumFile = 'SHA256SUMS.txt',
   [switch]$RequireSigned
 )
@@ -11,10 +12,10 @@ $ErrorActionPreference = 'Stop'
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $appRoot = Split-Path -Parent $scriptDir
-$distDir = Join-Path $appRoot 'dist'
+$distDir = if (-not [string]::IsNullOrWhiteSpace($DistDir)) { [System.IO.Path]::GetFullPath($DistDir) } else { Join-Path $appRoot 'release-output' }
 
 if (-not (Test-Path $distDir)) {
-  Write-Error "dist directory does not exist at $distDir. Run 'npm run build:win' first."
+  Write-Error "Release output directory does not exist at $distDir. Run 'npm run build:win' or pass -DistDir."
   exit 1
 }
 

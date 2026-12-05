@@ -48,12 +48,13 @@ After meetings, lock screens, or interruptions, RezPad helps you recover what yo
 ResumeCue/
 ├── README.md                       # Workspace overview
 ├── extensions/
-│   ├── chrome/                     # Manifest V3 Chrome extension
+│   ├── chrome/                     # Manifest V3 Chrome extension + RezPad Companion icons
 │   └── scripts/                    # Native host install/uninstall PowerShell scripts
 └── resumecue/
     ├── package.json                # Scripts, dependencies, build configuration
     ├── electron-builder.yml        # Windows NSIS packaging & resource bundling
-    ├── build/installer.nsh         # NSIS Chrome Native Messaging registry & manifest config
+    ├── build/                      # Windows icon.ico, icon.png, brand-assets/, installer.nsh
+    ├── resources/                  # rezpad-logo-source.png, icon.png, tray-icon.png (@2x)
     ├── native-host/                # C# native messaging host & com.resumecue.native_host.json
     ├── src/
     │   ├── main/                   # Electron main process, SQLite repos, IPC & services
@@ -108,8 +109,8 @@ npm run build:win
 ## Chrome Extension & Native Messaging Setup
 
 1. When using the Windows NSIS installer, `build/installer.nsh` updates `$INSTDIR\resources\native-host\com.resumecue.native_host.json` so its `"path"` points to the installed `resumecue-host.exe` and registers `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.resumecue.native_host`.
-2. For local development from the repository, run `extensions\scripts\install-host.bat` (or `install-host.ps1`) to register Chrome's Native Messaging host pointing to `native-host\com.resumecue.native_host.json`.
-3. In Chrome, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `extensions/chrome` folder. If Chrome loads the extension with a different unpacked ID than the one in `native-host/com.resumecue.native_host.json`, update `"allowed_origins"` and re-run the host registration.
+2. For local development from the repository, run `extensions\scripts\install-host.bat` (or `install-host.ps1`) to generate `%LOCALAPPDATA%\RezPad\NativeMessaging\com.resumecue.native_host.json` from the tracked source template at `resumecue/native-host/com.resumecue.native_host.json` and register Chrome's Native Messaging host without modifying tracked files.
+3. In Chrome, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `extensions/chrome` folder. If Chrome loads the extension with a different unpacked ID than the one in the source template (`resumecue/native-host/com.resumecue.native_host.json`), update `"allowed_origins"` and re-run the host registration script.
 
 ---
 

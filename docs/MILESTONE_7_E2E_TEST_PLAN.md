@@ -437,7 +437,7 @@ To complete final end-to-end validation before public distribution, the followin
    - Unlock Windows. Verify native toast notification and `RecoveryBanner` appear immediately.
 4. **Chrome Companion Extension Installation**:
    - Open `chrome://extensions/`. Enable "Developer mode".
-   - Click "Load unpacked". Select `c:\Users\Admin\Desktop\ResumeCue\extensions\chrome`.
+   - Click "Load unpacked". Select `<repo-root>\extensions\chrome`.
    - Verify extension ID matches `mckmebgbfmfijinodnhamikhjcmgogdf`.
    - Open 5 different tabs and verify title/URL changes stream to Reflow.
 5. **System Tray Minimization**:
@@ -447,7 +447,7 @@ To complete final end-to-end validation before public distribution, the followin
    - In Settings, attempt to set the global shortcut to `Ctrl + C` or `Ctrl + V`.
    - Verify Reflow cleanly displays an error indicating the shortcut cannot be registered due to OS conflict.
 7. **Clean Installation from NSIS Setup**:
-   - Execute `C:\Users\Admin\Desktop\ResumeCue\resumecue\dist\resumecue-1.0.0-setup.exe`.
+   - Execute `<repo-root>\resumecue\dist\resumecue-1.0.0-setup.exe`.
    - Complete installation wizard. Verify Desktop and Start Menu shortcuts launch Reflow cleanly.
 8. **Preservation During Uninstall**:
    - Uninstall Reflow via Windows "Installed apps" Settings.

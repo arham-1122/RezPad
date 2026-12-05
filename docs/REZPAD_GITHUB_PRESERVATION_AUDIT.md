@@ -15,7 +15,7 @@
 | Current Visibility | **`PUBLIC` (`private: false`, `visibility: "public"`)** |
 | Default Branch | `main` |
 | Remote HEAD Commit | `8a9c7d8b681d9b27cd5945d6ddd2f30370d1acff` |
-| Remote Commit Author | `Muhammad Arham <arhamuhammad004@gmail.com>` |
+| Remote Commit Author | `Muhammad Arham <<author-email>>` |
 | Remote Commit Message | `Create README.md for Reflow application` |
 | Remote Size | `3 KB` (single root commit containing legacy `# Reflow — Pick Up Where You Left Off.` README) |
 | Authenticated Tooling Check | `gh` CLI not installed (`GH_CLI_INSTALLED=False`); browser DevTools MCP cannot attach (`DevToolsActivePort` ENOENT on live Chrome profile) |
@@ -34,11 +34,11 @@ Because no authenticated `gh` CLI or DevTools remote-debugging session is availa
 
 | Property | Observed Value |
 |---|---|
-| Local Repository Root | `C:\Users\Admin\Desktop\ResumeCue` |
+| Local Repository Root | `<repo-root>` |
 | Current Branch & HEAD | `master` at `aa4c217b608a234c1d47b12fb181ec3a01d86c74` (`chore: baseline Reflow pre-release state`) |
 | Remotes Configured | None (`0` configured in local repo) |
 | Tags Configured | None |
-| Local Git Identity | `user.name=Muhammad Arham`, `user.email=arhamuhammad004@gmail.com`, `credential.helper=manager` |
+| Local Git Identity | `user.name=Muhammad Arham`, `user.email=<author-email>`, `credential.helper=manager` |
 | Uncommitted Working-Tree Items | **`56` total (`48` modified tracked `M`, `8` untracked unignored `??`)** — updated from `54` earlier due to `M14_RELEASE_CERTIFICATION_REPORT.md` and `M15_QA_ENVIRONMENT_AND_PLAN.md` |
 | History Relationship (`master` vs GitHub `main`) | **Unrelated root histories** (local root `aa4c217...` and remote root `8a9c7d8...` share zero common ancestor) |
 | Remote-Only Commits Not Present Locally | `1` commit: `8a9c7d8b681d9b27cd5945d6ddd2f30370d1acff` (`Create README.md for Reflow application`) |
@@ -75,7 +75,7 @@ Because no authenticated `gh` CLI or DevTools remote-debugging session is availa
 |---|---|---|
 | API Keys, Tokens, `.env`, Private Keys, Signing Certs | **0 real secrets found** across all `148` pre-audit files. Regex hit in `docs/RELEASE_GUIDE.md:63` is the benign documentation placeholder `$env:CSC_KEY_PASSWORD = "<certificate-password>"`. | Safe |
 | SQLite DBs, Attachments, `.rcbackup`, Cookies, `node_modules/`, `dist/`, `out/`, `.eslintcache` | Verified excluded cleanly by `.gitignore` (`backups/` DB snapshots, `node_modules/`, `resumecue/node_modules/`, `resumecue/dist/`, `resumecue/out/`, `resumecue/.eslintcache` appear only under `git status --ignored`). | Safe — keep excluded |
-| Machine-Specific Paths (`C:\Users\Admin`) | 1. **`resumecue/native-host/com.resumecue.native_host.json`:** Line 4 currently contains `"path": "C:\\Users\\Admin\\Desktop\\ResumeCue\\resumecue\\native-host\\resumecue-host.exe"` (written locally during dev host registration).<br>2. **`resumecue/test/{activityDatabase.test.ts,benchmarks/scalability.bench.ts,inactivityAndRecovery.test.ts}`:** Synthetic Windows fixture path strings only.<br>3. **`docs/M9_*`, `docs/M13_*`, `docs/M14_*`, `docs/M15_*`, `docs/MILESTONE_*`:** Historical engineering/QA report paths (acceptable for a private preservation repo). | Optional cleanup before commit: replace line 4 path in tracked `com.resumecue.native_host.json` with placeholder `"resumecue-host.exe"` if desired (both `install-host.ps1` and NSIS `configure-manifest.ps1` overwrite it dynamically), or keep as-is once repo is Private. |
+| Machine-Specific Paths (`%USERPROFILE%`) | 1. **`resumecue/native-host/com.resumecue.native_host.json`:** Line 4 currently contains `"path": "<repo-root>\\resumecue\\native-host\\resumecue-host.exe"` (written locally during dev host registration).<br>2. **`resumecue/test/{activityDatabase.test.ts,benchmarks/scalability.bench.ts,inactivityAndRecovery.test.ts}`:** Synthetic Windows fixture path strings only.<br>3. **`docs/M9_*`, `docs/M13_*`, `docs/M14_*`, `docs/M15_*`, `docs/MILESTONE_*`:** Historical engineering/QA report paths (acceptable for a private preservation repo). | Optional cleanup before commit: replace line 4 path in tracked `com.resumecue.native_host.json` with placeholder `"resumecue-host.exe"` if desired (both `install-host.ps1` and NSIS `configure-manifest.ps1` overwrite it dynamically), or keep as-is once repo is Private. |
 | Large Release Binaries | `0` NSIS installers (`RezPad-1.0.0-setup.exe` is ignored inside `resumecue/dist/`). Only `resumecue/native-host/resumecue-host.exe` (`8,704` bytes) and `resumecue/package-lock.json` (`306,935` bytes) are > 250 KB / binary. | Keep both (needed for reproducible builds/tests) |
 | **README & Old `Reflow` Branding Audit** | **1. Remote GitHub `main` `README.md` (`8a9c7d8...`):** Currently shows old `# Reflow — Pick Up Where You Left Off.` branding and `https://github.com/YOUR_USERNAME/reflow.git`.<br>**2. Local root `README.md`:** Already updated locally to `# RezPad — Pick Up Where You Left Off` and `%APPDATA%\ResumeCue\`.<br>**3. Local old repository URLs:** `resumecue/package.json:7` (`"homepage": "https://github.com/arham-1122/reflow"`) and `docs/RELEASE_GUIDE.md:6` (`**Repository:** https://github.com/arham-1122/reflow`) still point to `arham-1122/reflow`.<br>**4. Benchmark comment:** `resumecue/test/benchmarks/scalability.bench.ts:2` reads `Reflow (formerly ResumeCue)`. | Before or right after approval, update `homepage` in `resumecue/package.json` and `Repository:` in `docs/RELEASE_GUIDE.md` from `arham-1122/reflow` to `arham-1122/RezPad` (preserve deliberate `Reflow`/`ResumeCue` compatibility notes such as upgrade continuity and window self-exclusion). |
 
@@ -83,7 +83,7 @@ Because no authenticated `gh` CLI or DevTools remote-debugging session is availa
 
 ## 4. Timestamped Complete Local Backup (Phase 4)
 
-- **Backup Archive:** `C:\Users\Admin\Desktop\RezPad-Repo-Backup-2026-11-29_203236.zip`
+- **Backup Archive:** `<user-desktop>\\RezPad-Repo-Backup-2026-11-29_203236.zip`
 - **Archive Size:** `8,992,275` bytes (~`8.58 MB`)
 - **Scope Included:** Full `.git` repository history & refs, `.gitignore`, root & subproject files, all `56` uncommitted modified/untracked changes (`docs/`, `extensions/`, `resumecue/src/`, `resumecue/test/`, `resumecue/native-host/`, `resumecue/scripts/`, `resumecue/build/`), `resumecue/out/`, and `backups/`. Excluded only regenerable `node_modules/` (`619.8 MB`, containing locked live `electron.exe`) and `resumecue/dist/` (`527.68 MB`, already separately preserved in `RezPad-M12-Dist-Snapshot`, `RezPad-Previous-Dist-Artifacts`, and `C:\Users\Public\RezPad-M15-RC`).
 - **Verification Results:** Extracted cleanly into isolated `%TEMP%` verification folder:
@@ -101,7 +101,7 @@ Because local `master` (`aa4c217...`) and remote `main` (`8a9c7d8...`) are indep
 ### Recommended Command Sequence (Run Only After Making `arham-1122/RezPad` PRIVATE & Approving)
 
 ```powershell
-Set-Location C:\Users\Admin\Desktop\ResumeCue
+Set-Location <repo-root>
 
 # 1. Stage all legitimate tracked updates and new untracked files (verified excluded from DB/secrets/dist/node_modules)
 git add README.md docs/ extensions/ resumecue/

@@ -1,6 +1,7 @@
 # Dependencies & Electron/Vite build outputs
 node_modules/
 dist/
+release-output/
 out/
 .eslintcache
 *.tsbuildinfo

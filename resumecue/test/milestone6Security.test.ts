@@ -316,6 +316,7 @@ describe('Milestone 6: Security, Backend Reliability & 100-User Hardening Suite'
 
     it('seamlessly supports RezPad and legacy Reflow / ResumeCue appName manifests', async () => {
       const backupService = new BackupService(db, tempDbPath)
+      db.pragma('wal_checkpoint(TRUNCATE)')
       const validDbBytes = readFileSync(tempDbPath)
       const validHash = createHash('sha256').update(validDbBytes).digest('hex')
 

@@ -1,7 +1,7 @@
 # RezPad — GitHub Repository Push & Verification Report
 
 **Date:** 2026-11-29  
-**Local Backup Verified:** `C:\Users\Admin\Desktop\RezPad-Repo-Backup-2026-11-29_203236.zip` (`8,992,275` bytes, `815` zip entries)
+**Local Backup Verified:** `<user-desktop>\\RezPad-Repo-Backup-2026-11-29_203236.zip` (`8,992,275` bytes, `815` zip entries)
 
 ---
 
@@ -91,6 +91,6 @@
 
 ## 10. Frozen M13 Release Candidate Confirmation
 
-- Frozen M13 installer path: `C:\Users\Admin\Desktop\ResumeCue\resumecue\dist\RezPad-1.0.0-setup.exe`
+- Frozen M13 installer path: `<repo-root>\resumecue\dist\RezPad-1.0.0-setup.exe`
 - Verified SHA-256: `58c0db9095e23cb93733bb884179b1e6cea57f4bbb3fdf244b6ca63c744186f0` (exact match; completely untouched and not rebuilt).
 

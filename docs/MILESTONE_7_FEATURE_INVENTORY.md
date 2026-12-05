@@ -2,8 +2,8 @@
 **Document Version**: 1.0.0  
 **Audit Date**: 2026-11-10  
 **Status**: Comprehensive Read-Only Functionality Audit  
-**Workspace Root**: `c:\Users\Admin\Desktop\ResumeCue`  
-**Application Root**: `c:\Users\Admin\Desktop\ResumeCue\resumecue`
+**Workspace Root**: `<repo-root>`  
+**Application Root**: `<repo-root>\resumecue`
 
 ---
 

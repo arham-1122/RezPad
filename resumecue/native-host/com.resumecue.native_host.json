@@ -1,7 +1,7 @@
 {
     "name":  "com.resumecue.native_host",
-    "description":  "ResumeCue Native Messaging Host for Chrome",
-    "path":  "C:\\Users\\Admin\\Desktop\\ResumeCue\\resumecue\\native-host\\resumecue-host.exe",
+    "description":  "RezPad Native Messaging Host for Chrome",
+    "path":  "resumecue-host.exe",
     "type":  "stdio",
     "allowed_origins":  [
                             "chrome-extension://mckmebgbfmfijinodnhamikhjcmgogdf/"

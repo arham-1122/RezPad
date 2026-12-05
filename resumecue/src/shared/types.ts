@@ -362,6 +362,7 @@ export interface BackupExportResult {
   success: boolean
   filePath?: string
   error?: string
+  errorCode?: string
 }
 
 export interface BackupRestoreResult {
@@ -370,6 +371,9 @@ export interface BackupRestoreResult {
   activitiesRestored: number
   attachmentsRestored: number
   error?: string
+  errorCode?: string
+  rolledBack?: boolean
+  partialRecovery?: boolean
 }
 
 export interface ActivityStatus {

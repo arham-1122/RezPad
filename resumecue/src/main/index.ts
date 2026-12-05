@@ -1,9 +1,10 @@
 import './utils/appPaths'
-import { app, shell, BrowserWindow, protocol } from 'electron'
+import { app, shell, BrowserWindow, protocol, dialog } from 'electron'
 import { join } from 'path'
 import { existsSync, readFileSync } from 'fs'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import icon from '../../resources/icon.png?asset'
+import { optimizer, is } from '@electron-toolkit/utils'
+import icon from '../../resources/icon.png?asset&asarUnpack'
+import winIcon from '../../resources/icon.ico?asset&asarUnpack'
 import { registerMonitoringIpc } from './ipc/monitoringIpc'
 import { registerCheckpointIpc } from './ipc/checkpointIpc'
 import { registerActivityIpc } from './ipc/activityIpc'
@@ -19,6 +20,9 @@ import { getShortcutService } from './services/shortcutService'
 import { inactivityService } from './services/inactivityService'
 import { ContextRecoveryService } from './services/contextRecoveryService'
 import { BackupService } from './services/backupService'
+import { recoverInterruptedRestore } from './services/backupJournal'
+import { resolveUserDataDir } from './utils/appPaths'
+import { validateSafeHttpUrl } from './utils/urlSafety'
 import { TrayService } from './services/trayService'
 import { getDatabaseManager } from './database/db'
 import { ActivityRepository } from './database/activityRepository'
@@ -64,7 +68,45 @@ if (!hasSingleInstanceLock) {
   })
 }
 
+function resolveWindowIconPath(): string | undefined {
+  const candidates =
+    process.platform === 'win32'
+      ? [
+          process.resourcesPath
+            ? join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'icon.ico')
+            : '',
+          join(__dirname, '../../resources/icon.ico').replace('app.asar', 'app.asar.unpacked'),
+          winIcon,
+          process.resourcesPath
+            ? join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'icon.png')
+            : '',
+          icon
+        ]
+      : [
+          process.resourcesPath
+            ? join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'icon.png')
+            : '',
+          icon
+        ]
+
+  for (const candidate of candidates) {
+    if (candidate && !candidate.includes('app.asar\\') && !candidate.includes('app.asar/')) {
+      if (existsSync(candidate)) {
+        return candidate
+      }
+    }
+  }
+
+  for (const candidate of candidates) {
+    if (candidate && existsSync(candidate)) {
+      return candidate
+    }
+  }
+  return undefined
+}
+
 function createWindow(): BrowserWindow {
+  const windowIcon = resolveWindowIconPath()
   const mainWindow = new BrowserWindow({
     width: 1120,
     height: 780,
@@ -72,9 +114,9 @@ function createWindow(): BrowserWindow {
     minHeight: 650,
     show: false,
     title: 'RezPad',
-    backgroundColor: '#0F0F10',
+    backgroundColor: '#17191F',
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    ...(process.platform !== 'darwin' && windowIcon ? { icon: windowIcon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -84,6 +126,10 @@ function createWindow(): BrowserWindow {
       allowRunningInsecureContent: false
     }
   })
+
+  if (process.platform === 'win32' && windowIcon) {
+    mainWindow.setIcon(windowIcon)
+  }
 
   mainWindowInstance = mainWindow
 
@@ -102,10 +148,11 @@ function createWindow(): BrowserWindow {
     mainWindowInstance = null
   })
 
-  // Prevent opening child browser windows; open external links safely in system default browser
+  // Prevent opening child browser windows; open validated external HTTP/HTTPS links safely in system default browser
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    if (details.url.startsWith('https://') || details.url.startsWith('http://')) {
-      shell.openExternal(details.url)
+    const urlCheck = validateSafeHttpUrl(details.url)
+    if (urlCheck.isSafe && urlCheck.normalizedUrl) {
+      shell.openExternal(urlCheck.normalizedUrl)
     }
     return { action: 'deny' }
   })
@@ -142,8 +189,11 @@ function createWindow(): BrowserWindow {
 // App lifecycle
 if (hasSingleInstanceLock) {
   app.whenReady().then(() => {
-  // Set app user model id for Windows notifications
-  electronApp.setAppUserModelId('com.resumecue.app')
+  // Set Windows AppUserModelID: packaged builds preserve com.resumecue.app; dev builds avoid
+  // @electron-toolkit/utils falling back to electron.exe (process.execPath) & its atom taskbar icon.
+  if (process.platform === 'win32') {
+    app.setAppUserModelId(app.isPackaged ? 'com.resumecue.app' : 'com.resumecue.app.dev')
+  }
 
   // Register development shortcuts and window optimizations
   app.on('browser-window-created', (_, window) => {
@@ -167,16 +217,20 @@ if (hasSingleInstanceLock) {
         return new Response('Attachment file not found', { status: 404 })
       }
 
-      // Security check: ensure path is strictly within attachments directory
-      attachmentService.resolveSecurePath(fileInfo.fullPath)
+      // Security check: re-verify relativePath containment strictly within attachments directory
+      const verifiedPath = attachmentService.resolveSecurePath(fileInfo.relativePath)
+      if (verifiedPath !== fileInfo.fullPath) {
+        return new Response('Forbidden', { status: 403 })
+      }
 
-      // Directly read buffer and return with verified Content-Type and CORS headers
-      const fileBuffer = readFileSync(fileInfo.fullPath)
+      // Directly read buffer and return with verified Content-Type and nosniff header
+      const fileBuffer = readFileSync(verifiedPath)
       return new Response(fileBuffer, {
         status: 200,
         headers: {
           'Content-Type': fileInfo.mimeType,
           'Content-Length': fileBuffer.length.toString(),
+          'X-Content-Type-Options': 'nosniff',
           'Cache-Control': 'public, max-age=31536000, immutable'
         }
       })
@@ -185,6 +239,21 @@ if (hasSingleInstanceLock) {
       return new Response('Internal error', { status: 500 })
     }
   })
+
+  // Recover any interrupted restore transaction BEFORE opening DatabaseManager or pruning attachments
+  const startupRecovery = recoverInterruptedRestore(resolveUserDataDir())
+  if (!startupRecovery.recovered) {
+    console.error('[RezPad Lifecycle] Fatal interrupted restore recovery error:', startupRecovery.fatalError)
+    dialog.showErrorBox(
+      'RezPad Restore Recovery Error',
+      `RezPad detected an interrupted backup restore that could not be safely recovered automatically.\n\n${startupRecovery.fatalError || 'Recovery files have been preserved in your RezPad data folder.'}`
+    )
+    app.quit()
+    return
+  }
+  if (startupRecovery.action !== 'none') {
+    console.warn(`[RezPad Lifecycle] Startup restore recovery action completed: ${startupRecovery.action}`)
+  }
 
   // Initialize SQLite database in userData
   const db = getDatabaseManager().initialize()

@@ -63,7 +63,7 @@ describe('Milestone 3: Activity Database & Migration 2', () => {
       applicationName: 'Visual Studio Code',
       processName: 'Code.exe',
       processId: 10452,
-      executablePath: 'C:\\Users\\Admin\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
+      executablePath: 'C:\\Users\\Test\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
       windowTitle: 'activityService.ts - ResumeCue',
       browserName: null,
       tabTitle: null,

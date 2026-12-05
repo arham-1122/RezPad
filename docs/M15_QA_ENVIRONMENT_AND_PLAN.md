@@ -3,7 +3,7 @@
 **Date:** 2026-11-28  
 **Frozen Installer Under Test:** `C:\Users\Public\RezPad-M15-RC\RezPad-1.0.0-setup.exe` (`130,571,708` B, SHA-256 `58c0db9095e23cb93733bb884179b1e6cea57f4bbb3fdf244b6ca63c744186f0`)  
 **SHA-256 Manifest:** `C:\Users\Public\RezPad-M15-RC\SHA256SUMS-RC.txt`  
-**Isolated Standard Account:** `RezPad-QA` (`SID S-1-5-21-594154128-3909004823-2573562596-1001`, Profile: `C:\Users\RezPad-QA`)
+**Isolated Standard Account:** `RezPad-QA` (`SID [REDACTED-REMOVED-QA-SID]`, Profile: `C:\Users\RezPad-QA`)
 
 ---
 
@@ -18,7 +18,7 @@
     - Creates shortcuts under `RezPad-QA`'s own `%USERPROFILE%\Desktop` & `%APPDATA%\Microsoft\Windows\Start Menu\Programs`.
   - Choosing **"Anyone who uses this computer"** would elevate (`Admin` UAC prompt), write `Program Files` + `HKLM` + All-Users shortcuts — **DO NOT select All Users** during `RezPad-QA` testing.
 - **Data Continuity & Deletion Guard (`appPaths.ts`, `uninstaller.nsh`):**
-  - `pinLegacyUserDataPath()` uses Electron `app.getPath('appData')` (`FOLDERID_RoamingAppData`) + `'ResumeCue'`, so inside `RezPad-QA` it resolves strictly to `C:\Users\RezPad-QA\AppData\Roaming\ResumeCue` (isolated from `C:\Users\Admin\AppData\Roaming\ResumeCue`).
+  - `pinLegacyUserDataPath()` uses Electron `app.getPath('appData')` (`FOLDERID_RoamingAppData`) + `'ResumeCue'`, so inside `RezPad-QA` it resolves strictly to `C:\Users\RezPad-QA\AppData\Roaming\ResumeCue` (isolated from `%APPDATA%\\ResumeCue`).
   - `deleteAppDataOnUninstall: false` is enforced (`uninstaller.nsh` preserves `%APPDATA%\ResumeCue` unless `--delete-app-data` is passed).
 - **Critical Cross-Account Pipe Warning (`nativeHostBridge.ts`):**
   - `\\.\pipe\resumecue-native-messaging` is global across concurrent Windows sessions. If `Admin` remains logged in with a running Electron dev/app instance while switching into `RezPad-QA`, both sessions compete for the same named pipe. **Always Sign out of `Admin` (and close the `Admin` Electron session) before signing into `RezPad-QA`.**

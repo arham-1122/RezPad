@@ -3,7 +3,7 @@
 **Target Density**: Compact Desktop Power-User Density  
 **Status**: REMEDIATED — AUTOMATED VERIFICATION PASSED (PENDING WINDOWS MANUAL GUI VALIDATION)  
 **Date**: November 2026  
-**Workspace**: `c:\Users\Admin\Desktop\ResumeCue\resumecue`
+**Workspace**: `<repo-root>\resumecue`
 
 ---
 

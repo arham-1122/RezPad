@@ -1,3 +1,4 @@
+import type Database from 'better-sqlite3'
 import { Checkpoint, CreateAttachmentInput } from '../../shared/types'
 import { CheckpointRepository } from '../database/checkpointRepository'
 import { ActivityRepository } from '../database/activityRepository'
@@ -13,6 +14,8 @@ import { sessionReconstructionService } from './sessionReconstructionService'
  */
 export class CheckpointService {
   private _repository: CheckpointRepository | null = null
+  private _hasCustomRepository: boolean = false
+  private _cachedDb: Database.Database | null = null
   private _attachmentService: AttachmentService
   private _monitoring: IMonitoringService
 
@@ -23,14 +26,19 @@ export class CheckpointService {
   ) {
     if (repository) {
       this._repository = repository
+      this._hasCustomRepository = true
     }
     this._monitoring = monitoring || monitoringService
     this._attachmentService = attachments || attachmentService
   }
 
   private get repository(): CheckpointRepository {
-    if (!this._repository) {
-      const db = getDatabaseManager().getDatabase()
+    if (this._hasCustomRepository && this._repository) {
+      return this._repository
+    }
+    const db = getDatabaseManager().getDatabase()
+    if (!this._repository || this._cachedDb !== db) {
+      this._cachedDb = db
       this._repository = new CheckpointRepository(db)
     }
     return this._repository

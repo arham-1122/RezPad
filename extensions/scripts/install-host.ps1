@@ -1,5 +1,11 @@
 # RezPad Chrome Native Messaging Host Installer for Windows
-# Registers the host manifest in HKCU for Google Chrome
+# Generates an installed manifest with an absolute executable path outside the tracked Git tree
+# and registers the host manifest in HKCU for Google Chrome.
+
+param(
+    [string]$ManifestOutputPath = "",
+    [string]$RegistryPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.resumecue.native_host"
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -27,7 +33,14 @@ if (-not $hostDir) {
 }
 
 $hostExe = [System.IO.Path]::GetFullPath((Join-Path $hostDir "resumecue-host.exe"))
-$manifestFile = [System.IO.Path]::GetFullPath((Join-Path $hostDir "com.resumecue.native_host.json"))
+if ([string]::IsNullOrWhiteSpace($ManifestOutputPath)) {
+    $localAppData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $env:USERPROFILE "AppData\Local" }
+    $manifestDir = Join-Path $localAppData "RezPad\NativeMessaging"
+    $manifestFile = [System.IO.Path]::GetFullPath((Join-Path $manifestDir "com.resumecue.native_host.json"))
+} else {
+    $manifestFile = [System.IO.Path]::GetFullPath($ManifestOutputPath)
+    $manifestDir = Split-Path -Parent $manifestFile
+}
 
 Write-Host "RezPad: Registering Chrome Native Messaging Host..." -ForegroundColor Cyan
 
@@ -57,10 +70,14 @@ if (-not (Test-Path $hostExe)) {
     exit 1
 }
 
-# 2. Generate host manifest with verified absolute path and convert to JSON
+# 2. Generate host manifest with verified absolute path in output directory (never mutating tracked template)
+if (-not (Test-Path $manifestDir)) {
+    New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+}
+
 $manifestObj = [ordered]@{
     name            = "com.resumecue.native_host"
-    description     = "ResumeCue Native Messaging Host for Chrome"
+    description     = "RezPad Native Messaging Host for Chrome"
     path            = $hostExe
     type            = "stdio"
     allowed_origins = @(
@@ -75,14 +92,13 @@ $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 [System.IO.File]::WriteAllText($manifestFile, $manifestContent, $utf8NoBom)
 Write-Host "Created manifest (UTF-8 without BOM): $manifestFile" -ForegroundColor Green
 
-# 3. Register in Windows HKCU Registry for Google Chrome using absolute manifest path
-$regPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.resumecue.native_host"
-if (-not (Test-Path $regPath)) {
-    New-Item -Path $regPath -Force | Out-Null
+# 3. Register in Windows HKCU Registry for Google Chrome using generated manifest path
+if (-not (Test-Path $RegistryPath)) {
+    New-Item -Path $RegistryPath -Force | Out-Null
 }
 
-Set-ItemProperty -Path $regPath -Name "(Default)" -Value $manifestFile
-Write-Host "Successfully registered in registry at: $regPath" -ForegroundColor Green
+Set-ItemProperty -Path $RegistryPath -Name "(Default)" -Value $manifestFile
+Write-Host "Successfully registered in registry at: $RegistryPath" -ForegroundColor Green
 Write-Host "Target Manifest: $manifestFile" -ForegroundColor Gray
 Write-Host "Target Executable: $hostExe" -ForegroundColor Gray
 Write-Host "`nInstallation complete! You can now load the Chrome Extension from 'extensions/chrome'." -ForegroundColor Cyan

@@ -1,7 +1,7 @@
 # REFLOW — MILESTONE 9: CONTEXT RECOVERY ARCHITECTURE
 
 **Version**: Schema v5  
-**Workspace**: `c:\Users\Admin\Desktop\ResumeCue\resumecue`  
+**Workspace**: `<repo-root>\resumecue`  
 **Principles**: Deterministic local computation, bounded SQLite range queries, strict privacy gating, non-destructive migrations, Milled Graphite compact UI.
 
 ---
@@ -25,7 +25,7 @@ flowchart LR
 
 ## 2. Database Schema Evolution (Migration 5)
 
-Implemented in [migrations.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/database/migrations.ts):
+Implemented in [migrations.ts](../resumecue/src/main/database/migrations.ts):
 
 - **Pre-Migration Backup**: `runMigrations` updates version guard to `currentVersion > 0 && currentVersion < 5 && dbFilePath`, preserving automatic `.bak` backup (`${dbPath}.bak` via `backupDatabaseFile`) before upgrading existing v1–v4 databases.
 - **Transactional Additive Schema Changes (`PRAGMA user_version = 5`)**:
@@ -51,7 +51,7 @@ Implemented in [migrations.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecu
 
 ## 3. Deterministic Session Reconstruction Rules (`SessionReconstructionService`)
 
-Defined in [sessionReconstructionService.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/sessionReconstructionService.ts):
+Defined in [sessionReconstructionService.ts](../resumecue/src/main/services/sessionReconstructionService.ts):
 
 | Constant / Policy | Value | Deterministic Behavior |
 |---|---|---|
@@ -88,7 +88,7 @@ stateDiagram-v2
   locked --> monitoring_off: Cancel Away (ended_reason = monitoring_stopped)
 ```
 
-- **Startup Crash Safety**: On app boot ([index.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/index.ts)), `interruptionRepo.recoverOrphanedPeriods('app_restart')` closes any unclosed periods (`ended_at = started_at`, `duration_ms = 0`, `ended_reason = 'app_restart'`). These periods are excluded from `findCompletedHistory` and `findSplittingInterruption`, ensuring restart downtime is never falsely presented as an interruption.
+- **Startup Crash Safety**: On app boot ([index.ts](../resumecue/src/main/index.ts)), `interruptionRepo.recoverOrphanedPeriods('app_restart')` closes any unclosed periods (`ended_at = started_at`, `duration_ms = 0`, `ended_reason = 'app_restart'`). These periods are excluded from `findCompletedHistory` and `findSplittingInterruption`, ensuring restart downtime is never falsely presented as an interruption.
 - **Shutdown Safety**: `app.on('before-quit')` calls `recoveryServiceInstance?.shutdown()`, closing open away periods with `durationMs = 0` and `endedReason = 'app_shutdown'`.
 - **Duplicate & Epoch Guards**: `InactivityService` records `_awayEpoch = _monitoring.getEpoch()` when transitioning away and cancels instead of emitting return if monitoring turned OFF or epoch changed; `ContextRecoveryService.handleReturn` clears `_currentAwayId` atomically before recovery assembly and checks `_lastRecoveredInterruptionId` so duplicate unlock/wake signals never double-notify or fall back to stale interruptions.
 
@@ -115,7 +115,7 @@ Implemented in `ContextRecoveryService.buildAssociatedCheckpoints`:
 
 ## 6. IPC & Preload Contract Additions
 
-Registered in [recoveryIpc.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/ipc/recoveryIpc.ts) and exposed via [preload/index.ts](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/preload/index.ts):
+Registered in [recoveryIpc.ts](../resumecue/src/main/ipc/recoveryIpc.ts) and exposed via [preload/index.ts](../resumecue/src/preload/index.ts):
 
 - `IPC_CHANNELS.DISMISS_RECOVERY` (`resumecue:dismiss-recovery`): Accepts optional validated `interruptionId` string; persists `dismissed_at`.
 - `IPC_CHANNELS.GET_WORK_SESSIONS` (`resumecue:get-work-sessions`): Validates bounded `{ startIso?, endIso?, limit? }` (1..100).

@@ -2,7 +2,7 @@
 
 **Audit Target:** Milestone 8 Remediation (`docs/MILESTONE_8_REMEDIATION_REPORT.md` and updated `docs/MILESTONE_8_COMPLETE_IMPLEMENTATION_REPORT.md` vs. actual workspace implementation)  
 **Prior Audit Rechecked:** `docs/MILESTONE_8_FINAL_ACCEPTANCE_AUDIT.md` (`REJECTED`)  
-**Workspace Audited:** `c:\Users\Admin\Desktop\ResumeCue\resumecue`  
+**Workspace Audited:** `<repo-root>\resumecue`  
 **Audit Date:** 2026-11-11  
 **Audit Method:** Strictly read-only static inspection of source/CSS/HTML/config/test files, dynamic + static CSS selector cross-checks, and independent execution of `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and isolated `test/hostProcess.test.ts` re-run. No application files, tests, configs, or prior reports were modified.  
 **Final Recommendation:** **`ACCEPTED WITH CONDITIONS`**
@@ -40,7 +40,7 @@ The Milestone 8 remediation (`docs/MILESTONE_8_REMEDIATION_REPORT.md`) **substan
 
 ## 2. Independent Verification Commands & Observed Outputs
 
-All commands were executed directly in `c:\Users\Admin\Desktop\ResumeCue\resumecue` without modifying any workspace files.
+All commands were executed directly in `<repo-root>\resumecue` without modifying any workspace files.
 
 ### 2.1 ESLint (`npm run lint`)
 - **Command:** `npm run lint` (`eslint --cache .`)

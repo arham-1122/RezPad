@@ -63,7 +63,7 @@ namespace ResumeCue.NativeHost
             {
                 LogDiagnostic("Failed to connect to named pipe '" + pipeName + "': " + ex.Message);
                 // Send safe structured error to extension and exit
-                string safeMsg = "Cannot connect to Electron named pipe '" + EscapeJson(pipeName) + "'. Ensure ResumeCue desktop application is running.";
+                string safeMsg = "Cannot connect to Electron named pipe '" + EscapeJson(pipeName) + "'. Ensure RezPad desktop application is running.";
                 SendToChrome(stdout, "{\"type\":\"ERROR\",\"source\":\"native-host\",\"code\":\"PIPE_CONNECTION_FAILED\",\"message\":\"" + safeMsg + "\"}");
                 return;
             }

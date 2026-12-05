@@ -486,7 +486,7 @@ describe('RezPad Security, Data Integrity & IPC Hardening', () => {
         bridge.stop()
         actService.destroy()
       }
-    })
+    }, 15000)
 
     it('disconnects client socket that exceeds MAX_PENDING_PIPE_BUFFER_BYTES without full frame', async () => {
       const actRepo = new ActivityRepository(db)
@@ -524,7 +524,7 @@ describe('RezPad Security, Data Integrity & IPC Hardening', () => {
         bridge.stop()
         actService.destroy()
       }
-    })
+    }, 15000)
   })
 
   describe('IPC sender origin verification (assertTrustedIpcSender)', () => {

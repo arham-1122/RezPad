@@ -318,6 +318,7 @@ describe('Milestone 9: Complete Context Recovery Improvement Suite', () => {
 
     it('supports exporting schemaVersion 5 archives and importing schemaVersion 4 archives cleanly', async () => {
       const backupService = new BackupService(db, tempDbPath)
+      db.pragma('wal_checkpoint(TRUNCATE)')
       const validDbBytes = readFileSync(tempDbPath)
       const validHash = createHash('sha256').update(validDbBytes).digest('hex')
 

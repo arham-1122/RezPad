@@ -3,7 +3,7 @@
 **Audit Date**: 2026-11-10  
 **Audit Status**: READ-ONLY AUDIT PHASE  
 **Total Issues Identified**: 12 (0 P0, 3 P1, 5 P2, 4 P3)  
-**Workspace Root**: `c:\Users\Admin\Desktop\ResumeCue`
+**Workspace Root**: `<repo-root>`
 
 ---
 

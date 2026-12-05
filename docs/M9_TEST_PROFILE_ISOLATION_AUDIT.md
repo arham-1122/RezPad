@@ -2,10 +2,10 @@
 
 **Date:** November 14, 2026  
 **Auditor:** Senior Windows Electron Engineer  
-**Project Workspace:** `C:\Users\Admin\Desktop\ResumeCue\resumecue`  
-**Production Profile:** `C:\Users\Admin\AppData\Roaming\resumecue`  
-**Proposed Test Profile:** `C:\Users\Admin\AppData\Roaming\resumecue-test-m9`  
-**Verified Backup Baseline:** `C:\Users\Admin\Desktop\ResumeCue\backups\pre_m9_validation_snapshot_20261114_173000`  
+**Project Workspace:** `<repo-root>\resumecue`  
+**Production Profile:** `%APPDATA%\\resumecue`  
+**Proposed Test Profile:** `%APPDATA%\\resumecue-test-m9`  
+**Verified Backup Baseline:** `<repo-root>\backups\pre_m9_validation_snapshot_20261114_173000`  
 **Status:** Audit Updated with Electron 44 Version-Specific Implementation Evidence
 
 ---
@@ -15,7 +15,7 @@
 This audit delivers an exhaustive, version-specific verification of Electron 44's path resolution mechanics to determine whether the command-line argument:
 
 ```powershell
---user-data-dir="C:\Users\Admin\AppData\Roaming\resumecue-test-m9"
+--user-data-dir="%APPDATA%\\resumecue-test-m9"
 ```
 
 conclusively redirects all Reflow persistent application data, and whether relying exclusively on this argument is safe for manual Milestone 9 validation.
@@ -105,18 +105,18 @@ base::FilePath App::GetPath(const std::string& name, gin_helper::ErrorThrower th
 
 | Component | Code Reference | Resolution Mechanism | In-Test Path | Isolated? |
 |---|---|---|---|---|
-| **SQLite Database** | [`db.ts:28`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/database/db.ts#L28) | `join(app.getPath('userData'), 'resumecue.db')` | `...\resumecue-test-m9\resumecue.db` | 🟢 **YES** |
+| **SQLite Database** | [`db.ts:28`](../resumecue/src/main/database/db.ts#L28) | `join(app.getPath('userData'), 'resumecue.db')` | `...\resumecue-test-m9\resumecue.db` | 🟢 **YES** |
 | **SQLite WAL / SHM** | SQLite Engine | Appends `-wal` / `-shm` to DB path | `...\resumecue-test-m9\resumecue.db-wal` | 🟢 **YES** |
-| **Migration Backup** | [`migrations.ts:10`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/database/migrations.ts#L10) | `copyFileSync(dbPath, `${dbPath}.bak`)` | `...\resumecue-test-m9\resumecue.db.bak` | 🟢 **YES** |
-| **Pre-Restore Backup** | [`backupService.ts:432`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/backupService.ts#L432) | `copyFileSync(dbPath, `${dbPath}.pre-restore-bak`)` | `...\resumecue-test-m9\resumecue.db.pre-restore-bak` | 🟢 **YES** |
-| **Audio Attachments** | [`attachmentService.ts:103`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/attachmentService.ts#L103) | `join(userDataDir, 'attachments', 'audio')` | `...\resumecue-test-m9\attachments\audio\` | 🟢 **YES** |
-| **Screenshots** | [`attachmentService.ts:104`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/attachmentService.ts#L104) | `join(userDataDir, 'attachments', 'screenshots')` | `...\resumecue-test-m9\attachments\screenshots\` | 🟢 **YES** |
-| **Capture Staging** | [`attachmentService.ts:105`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/attachmentService.ts#L105) | `join(userDataDir, 'attachments', '.staging')` | `...\resumecue-test-m9\attachments\.staging\` | 🟢 **YES** |
-| **Restore Staging** | [`backupService.ts:368`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/backupService.ts#L368) | `join(userDataDir, 'attachments', '.restore_staging')` | `...\resumecue-test-m9\attachments\.restore_staging\` | 🟢 **YES** |
-| **User Preferences** | [`preferencesRepository.ts`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/database/preferencesRepository.ts#L1) | Table `user_preferences` in SQLite | Inside `resumecue-test-m9\resumecue.db` | 🟢 **YES** |
+| **Migration Backup** | [`migrations.ts:10`](../resumecue/src/main/database/migrations.ts#L10) | `copyFileSync(dbPath, `${dbPath}.bak`)` | `...\resumecue-test-m9\resumecue.db.bak` | 🟢 **YES** |
+| **Pre-Restore Backup** | [`backupService.ts:432`](../resumecue/src/main/services/backupService.ts#L432) | `copyFileSync(dbPath, `${dbPath}.pre-restore-bak`)` | `...\resumecue-test-m9\resumecue.db.pre-restore-bak` | 🟢 **YES** |
+| **Audio Attachments** | [`attachmentService.ts:103`](../resumecue/src/main/services/attachmentService.ts#L103) | `join(userDataDir, 'attachments', 'audio')` | `...\resumecue-test-m9\attachments\audio\` | 🟢 **YES** |
+| **Screenshots** | [`attachmentService.ts:104`](../resumecue/src/main/services/attachmentService.ts#L104) | `join(userDataDir, 'attachments', 'screenshots')` | `...\resumecue-test-m9\attachments\screenshots\` | 🟢 **YES** |
+| **Capture Staging** | [`attachmentService.ts:105`](../resumecue/src/main/services/attachmentService.ts#L105) | `join(userDataDir, 'attachments', '.staging')` | `...\resumecue-test-m9\attachments\.staging\` | 🟢 **YES** |
+| **Restore Staging** | [`backupService.ts:368`](../resumecue/src/main/services/backupService.ts#L368) | `join(userDataDir, 'attachments', '.restore_staging')` | `...\resumecue-test-m9\attachments\.restore_staging\` | 🟢 **YES** |
+| **User Preferences** | [`preferencesRepository.ts`](../resumecue/src/main/database/preferencesRepository.ts#L1) | Table `user_preferences` in SQLite | Inside `resumecue-test-m9\resumecue.db` | 🟢 **YES** |
 | **Session & Cache** | Chromium Content | Written to `DIR_USER_DATA` | `...\resumecue-test-m9\Cache\`, etc. | 🟢 **YES** |
-| **Manual Exports** | [`backupService.ts:175`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/backupService.ts#L175) | User-selected path via `dialog.showSaveDialog` | User-chosen destination (e.g., Desktop) | ℹ️ User-Controlled |
-| **Named Pipe** | [`nativeHostBridge.ts:6`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/services/nativeHostBridge.ts#L6) | `\\.\pipe\resumecue-native-messaging` | Machine-wide named pipe | ⚠️ OS-Wide Resource |
+| **Manual Exports** | [`backupService.ts:175`](../resumecue/src/main/services/backupService.ts#L175) | User-selected path via `dialog.showSaveDialog` | User-chosen destination (e.g., Desktop) | ℹ️ User-Controlled |
+| **Named Pipe** | [`nativeHostBridge.ts:6`](../resumecue/src/main/services/nativeHostBridge.ts#L6) | `\\.\pipe\resumecue-native-messaging` | Machine-wide named pipe | ⚠️ OS-Wide Resource |
 
 ---
 
@@ -144,7 +144,7 @@ The codebase currently contains **no startup check** verifying whether it is run
 To eliminate CLI-stripping risks without modifying production identifiers or breaking compatibility, the smallest, safest approach is:
 
 ### Proposed Minimal In-Code Safety Enhancement (Zero Production Risk)
-In [`src/main/index.ts`](file:///c:/Users/Admin/Desktop/ResumeCue/resumecue/src/main/index.ts) before `app.whenReady()`:
+In [`src/main/index.ts`](../resumecue/src/main/index.ts) before `app.whenReady()`:
 
 ```typescript
 // Explicit Test Profile Override: Checks environment variable or explicit CLI switch
@@ -175,7 +175,7 @@ if (explicitProfileDir) {
    - **Option A (Safest & Recommended):** Approve adding the 4-line `REFLOW_USER_DATA_DIR` / `app.setPath('userData')` fail-safe to `src/main/index.ts`.
    - **Option B (Zero Code Changes):** If code changes are strictly forbidden, launch MUST be executed using the direct unpacked binary with an explicit PowerShell pre-check that queries the process command line before any test interaction begins:
      ```powershell
-     $proc = Start-Process -FilePath "node_modules\electron\dist\electron.exe" -ArgumentList ". --user-data-dir=`"C:\Users\Admin\AppData\Roaming\resumecue-test-m9`"" -PassThru
+     $proc = Start-Process -FilePath "node_modules\electron\dist\electron.exe" -ArgumentList ". --user-data-dir=`"%APPDATA%\\resumecue-test-m9`"" -PassThru
      # Immediately verify the argument was accepted before touching the UI
      ```
 

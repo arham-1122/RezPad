@@ -189,18 +189,43 @@ describe('Native Host Manifest & Configuration Validation', () => {
     expect(typeof parsed!.description).toBe('string')
   })
 
-  it('manifest specifies an absolute path that resolves to the actual native host executable', () => {
+  it('manifest template is portable without machine-specific paths and binary exists alongside it', () => {
     const rawBuffer = fs.readFileSync(manifestPath)
     const parsed = JSON.parse(rawBuffer.toString('utf8'))
 
     expect(typeof parsed.path).toBe('string')
-    expect(path.isAbsolute(parsed.path)).toBe(true)
-
-    // Resolves to an existing file in the test environment
-    expect(fs.existsSync(parsed.path)).toBe(true)
-    // Normalized comparison to expected executable location
-    expect(path.normalize(parsed.path).toLowerCase()).toBe(path.normalize(exePath).toLowerCase())
+    expect(path.isAbsolute(parsed.path)).toBe(false)
+    expect(parsed.path).toBe('resumecue-host.exe')
+    expect(JSON.stringify(parsed)).not.toMatch(/Users[\\/]/i)
+    expect(fs.existsSync(exePath)).toBe(true)
   })
+
+  it('install-host.ps1 generates an absolute BOM-free manifest outside the tracked tree', () => {
+    const installScript = path.resolve(__dirname, '../../extensions/scripts/install-host.ps1')
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rezpad-install-host-test-'))
+    const generatedManifest = path.join(tempDir, 'com.resumecue.native_host.json')
+    const testRegPath = 'HKCU:\\Software\\RezPadTest_NonExistent_DryCheck\\NativeMessagingHosts\\com.resumecue.native_host'
+    try {
+      const psScript = `
+        $ErrorActionPreference = 'Stop'
+        & '${installScript.replace(/'/g, "''")}' -ManifestOutputPath '${generatedManifest.replace(/'/g, "''")}' -RegistryPath '${testRegPath}' | Out-Null
+        Remove-Item -Path 'HKCU:\\Software\\RezPadTest_NonExistent_DryCheck' -Recurse -Force -ErrorAction SilentlyContinue
+      `
+      const res = child_process.spawnSync(
+        'powershell.exe',
+        ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psScript],
+        { encoding: 'utf8' }
+      )
+      expect(res.status).toBe(0)
+      const rawBuf = fs.readFileSync(generatedManifest)
+      expect(rawBuf[0] === 0xef && rawBuf[1] === 0xbb && rawBuf[2] === 0xbf).toBe(false)
+      const parsed = JSON.parse(rawBuf.toString('utf8'))
+      expect(path.isAbsolute(parsed.path)).toBe(true)
+      expect(path.normalize(parsed.path).toLowerCase()).toBe(path.normalize(exePath).toLowerCase())
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true })
+    }
+  }, 30000)
 
   it('manifest allows the expected Chrome extension origin ID', () => {
     const rawBuffer = fs.readFileSync(manifestPath)
@@ -267,7 +292,7 @@ describe('NSIS Installer Manifest Configuration Helper (configure-manifest.ps1)'
       const parsed = JSON.parse(rawWritten.toString('utf8'))
       expect(parsed.name).toBe('com.resumecue.native_host')
       expect(parsed.type).toBe('stdio')
-      expect(parsed.description).toBe('ResumeCue Native Messaging Host for Chrome')
+      expect(parsed.description).toBe('RezPad Native Messaging Host for Chrome')
       expect(parsed.allowed_origins).toEqual([
         'chrome-extension://mckmebgbfmfijinodnhamikhjcmgogdf/'
       ])
