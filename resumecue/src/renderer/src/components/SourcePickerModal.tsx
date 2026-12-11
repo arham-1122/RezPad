@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import {
   ScreenshotSourceInfo,
   DisplayInfo,
@@ -15,6 +15,7 @@ import {
   CropIcon,
   MonitorIcon
 } from './Icons'
+import { useDialogFocusTrap } from '../utils/useDialogFocusTrap'
 import { RegionSelector } from './RegionSelector'
 
 interface SourcePickerModalProps {
@@ -43,6 +44,22 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
   const [selectedDisplayId, setSelectedDisplayId] = useState<string | null>(null)
   const [regionSession, setRegionSession] = useState<RegionCaptureSessionInfo | null>(null)
   const [isRegionSelectorOpen, setIsRegionSelectorOpen] = useState<boolean>(false)
+  const modalCardRef = useRef<HTMLDivElement>(null)
+
+  useDialogFocusTrap(isOpen, modalCardRef, {
+    paused: isRegionSelectorOpen
+  })
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' && !isRegionSelectorOpen) {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, isRegionSelectorOpen, onClose])
   const [regionCropPreview, setRegionCropPreview] = useState<CroppedRegionResult | null>(null)
   const [isStartingAreaCapture, setIsStartingAreaCapture] = useState<boolean>(false)
 
@@ -252,16 +269,23 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+      <div
+        className="modal-backdrop"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="source-picker-modal-title"
+      >
         <div
+          ref={modalCardRef}
+          tabIndex={-1}
           className="modal-card source-picker-card"
           onClick={(e) => e.stopPropagation()}
-          style={{ maxWidth: '880px', width: '92vw' }}
         >
           {/* Modal Header */}
           <div className="modal-header">
             <div>
-              <h3 className="modal-title">
+              <h3 id="source-picker-modal-title" className="modal-title">
                 {regionCropPreview
                   ? 'Preview Cropped Area'
                   : selectedSource
@@ -411,12 +435,11 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
                     ) : (
                       <div className="source-grid">
                         {screenSources.map((source) => (
-                          <div
+                          <button
                             key={source.id}
+                            type="button"
                             className="source-grid-item"
                             onClick={() => setSelectedSource(source)}
-                            role="button"
-                            tabIndex={0}
                             title={`Click to preview: ${source.name}`}
                           >
                             <div className="source-thumb-wrap">
@@ -430,7 +453,7 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
                             <div className="source-item-title" title={source.name}>
                               {source.name}
                             </div>
-                          </div>
+                          </button>
                         ))}
                       </div>
                     )}
@@ -453,12 +476,11 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
                     ) : (
                       <div className="source-grid">
                         {windowSources.map((source) => (
-                          <div
+                          <button
                             key={source.id}
+                            type="button"
                             className="source-grid-item"
                             onClick={() => setSelectedSource(source)}
-                            role="button"
-                            tabIndex={0}
                             title={`Click to preview: ${source.name}`}
                           >
                             <div className="source-thumb-wrap">
@@ -472,7 +494,7 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
                             <div className="source-item-title" title={source.name}>
                               {source.name}
                             </div>
-                          </div>
+                          </button>
                         ))}
                       </div>
                     )}
@@ -511,10 +533,12 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
                         {displays.map((disp) => {
                           const isSelected = selectedDisplayId === disp.id
                           return (
-                            <div
+                            <button
                               key={disp.id}
+                              type="button"
                               className={`display-card ${isSelected ? 'selected' : ''}`}
                               onClick={() => setSelectedDisplayId(disp.id)}
+                              aria-pressed={isSelected}
                             >
                               <div className="display-card-header">
                                 <span className="display-name">{disp.name}</span>
@@ -529,7 +553,7 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
                                 <span>•</span>
                                 <span>DPI: {Math.round(disp.scaleFactor * 100)}%</span>
                               </div>
-                            </div>
+                            </button>
                           )
                         })}
                       </div>

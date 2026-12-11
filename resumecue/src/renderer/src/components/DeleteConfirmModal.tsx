@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Checkpoint } from '../../../shared/types'
 import { TrashIcon, CloseIcon, AlertCircleIcon } from './Icons'
+import { useDialogFocusTrap } from '../utils/useDialogFocusTrap'
 
 interface DeleteConfirmModalProps {
   isOpen: boolean
@@ -17,6 +18,12 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
 }) => {
   const [isDeleting, setIsDeleting] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
+  const modalCardRef = useRef<HTMLDivElement>(null)
+  const cancelBtnRef = useRef<HTMLButtonElement>(null)
+
+  useDialogFocusTrap(isOpen && Boolean(checkpoint), modalCardRef, {
+    initialFocusRef: cancelBtnRef
+  })
 
   useEffect(() => {
     if (!isOpen) return
@@ -56,14 +63,28 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       : 'Empty checkpoint'
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="modal-card modal-card-sm" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="modal-backdrop"
+      onClick={onClose}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+    >
+      <div
+        ref={modalCardRef}
+        tabIndex={-1}
+        className="modal-card modal-card-sm"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header modal-header-danger">
           <div className="modal-title-with-icon">
             <TrashIcon size={20} />
-            <h3 className="modal-title">Delete Checkpoint</h3>
+            <h3 id="delete-modal-title" className="modal-title">
+              Delete Checkpoint
+            </h3>
           </div>
           <button
+            type="button"
             className="modal-close-btn"
             onClick={onClose}
             disabled={isDeleting}
@@ -99,6 +120,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
 
         <div className="modal-footer">
           <button
+            ref={cancelBtnRef}
             type="button"
             className="btn btn-secondary"
             onClick={onClose}

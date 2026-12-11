@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Checkpoint } from '../../../shared/types'
 import { ClockIcon, EditIcon, TrashIcon, EyeIcon, MicIcon, ImageIcon } from './Icons'
 import { formatLocalDateTime, formatRelativeTime } from '../utils/dateFormat'
+import { deriveCheckpointHeading } from '../utils/checkpointHeading'
 import { AudioPlayer } from './AudioPlayer'
 import { ScreenshotLightbox } from './ScreenshotLightbox'
 
@@ -28,6 +29,11 @@ export const CheckpointCard: React.FC<CheckpointCardProps> = ({
 
   const audioAttachments = (checkpoint.attachments || []).filter((a) => a.type === 'audio')
   const imageAttachments = (checkpoint.attachments || []).filter((a) => a.type === 'image')
+  const derived = deriveCheckpointHeading(
+    checkpoint.content,
+    audioAttachments.length,
+    imageAttachments.length
+  )
 
   return (
     <>
@@ -100,16 +106,22 @@ export const CheckpointCard: React.FC<CheckpointCardProps> = ({
         </div>
 
         <div className="checkpoint-card-body">
-          {checkpoint.content ? (
-            <p className="checkpoint-card-text">{checkpoint.content}</p>
-          ) : (
-            <p className="checkpoint-card-text placeholder-note">
-              {audioAttachments.length > 0 && imageAttachments.length > 0
-                ? 'Voice memo and screenshot context anchor'
-                : audioAttachments.length > 0
-                  ? 'Voice memo context checkpoint'
-                  : 'Desktop screenshot context anchor'}
-            </p>
+          <h3 className={`checkpoint-card-heading ${derived.isPlaceholder ? 'placeholder' : ''}`}>
+            <button
+              type="button"
+              className="checkpoint-card-title-btn"
+              onClick={(e) => {
+                e.stopPropagation()
+                onView(checkpoint)
+              }}
+              title={derived.heading}
+            >
+              {derived.heading}
+            </button>
+          </h3>
+
+          {derived.bodyPreview && (
+            <p className="checkpoint-card-text">{derived.bodyPreview}</p>
           )}
 
           {/* Inline Audio Player for Quick Playback */}
@@ -132,9 +144,10 @@ export const CheckpointCard: React.FC<CheckpointCardProps> = ({
               className="card-screenshot-gallery"
               onClick={(e) => e.stopPropagation()}
             >
-              {imageAttachments.map((imgAtt) => (
-                <div
+              {imageAttachments.map((imgAtt, idx) => (
+                <button
                   key={imgAtt.id}
+                  type="button"
                   className="card-screenshot-thumb"
                   onClick={() =>
                     setLightboxTarget({
@@ -143,10 +156,11 @@ export const CheckpointCard: React.FC<CheckpointCardProps> = ({
                     })
                   }
                   title="Click to view full screenshot"
+                  aria-label={`View screenshot ${idx + 1} in lightbox`}
                 >
                   <img
                     src={`resumecue-media://attachment/${imgAtt.id}`}
-                    alt="Checkpoint Screenshot"
+                    alt={`Checkpoint screenshot ${idx + 1}`}
                     className="card-screenshot-img"
                     onError={(e) => {
                       const img = e.currentTarget
@@ -162,10 +176,10 @@ export const CheckpointCard: React.FC<CheckpointCardProps> = ({
                       }
                     }}
                   />
-                  <span className="card-screenshot-overlay">
+                  <span className="card-screenshot-overlay" aria-hidden="true">
                     <EyeIcon size={12} />
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}

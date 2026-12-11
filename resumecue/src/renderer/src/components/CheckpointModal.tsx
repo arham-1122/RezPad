@@ -17,6 +17,7 @@ import {
 import { AudioPlayer } from './AudioPlayer'
 import { SourcePickerModal } from './SourcePickerModal'
 import { ScreenshotLightbox } from './ScreenshotLightbox'
+import { useDialogFocusTrap } from '../utils/useDialogFocusTrap'
 
 interface CheckpointModalProps {
   isOpen: boolean
@@ -110,6 +111,13 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
   // Existing attachments when editing
   const [existingAttachments, setExistingAttachments] = useState<CheckpointAttachment[]>([])
   const [removeAttachmentIds, setRemoveAttachmentIds] = useState<string[]>([])
+  const modalCardRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  useDialogFocusTrap(isOpen, modalCardRef, {
+    initialFocusRef: textareaRef,
+    paused: isSourcePickerOpen || Boolean(lightboxImage)
+  })
 
   // MediaRecorder & MediaStream references
   const mediaStreamRef = useRef<MediaStream | null>(null)
@@ -521,17 +529,25 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+      <div
+        className="modal-backdrop"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="checkpoint-modal-title"
+      >
         <div
-          className="modal-card"
+          ref={modalCardRef}
+          tabIndex={-1}
+          className="modal-card modal-card-wide"
           onClick={(e) => e.stopPropagation()}
-          style={{ maxWidth: '640px', width: '92vw' }}
         >
           <div className="modal-header">
-            <h3 className="modal-title">
+            <h3 id="checkpoint-modal-title" className="modal-title">
               {isEditing ? 'Edit Context Checkpoint' : 'Create Context Checkpoint'}
             </h3>
             <button
+              type="button"
               className="modal-close-btn"
               onClick={onClose}
               disabled={isSubmitting}
@@ -572,6 +588,7 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
                   {totalAttachments === 0 && <span className="required-star">*</span>}
                 </label>
                 <textarea
+                  ref={textareaRef}
                   id="checkpoint-content"
                   className="form-textarea"
                   rows={4}
@@ -581,13 +598,19 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
                     setContent(e.target.value)
                     if (error) setError(null)
                   }}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && isFormValid && isMonitoringActive && !isSubmitting) {
+                      e.preventDefault()
+                      e.currentTarget.form?.requestSubmit()
+                    }
+                  }}
                   disabled={isSubmitting}
                   autoFocus
                 />
                 <div className="form-hint">
                   {totalAttachments > 0
-                    ? 'Written note is optional when voice recordings or screenshots are attached.'
-                    : 'Provide a summary of your active train of thought and tasks.'}
+                    ? 'Written note is optional when voice recordings or screenshots are attached. Press Ctrl+Enter to save.'
+                    : 'Provide a summary of your active train of thought and tasks. Press Ctrl+Enter to save.'}
                 </div>
               </div>
 
@@ -749,10 +772,9 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
                     <div className="pending-screenshots-grid">
                       {pendingScreenshots.map((shot) => (
                         <div key={shot.tempId} className="screenshot-chip">
-                          <img
-                            src={shot.dataUrl}
-                            alt={shot.name}
-                            className="screenshot-chip-thumb"
+                          <button
+                            type="button"
+                            className="screenshot-chip-thumb-btn"
                             onClick={() =>
                               setLightboxImage({
                                 src: shot.dataUrl,
@@ -760,7 +782,14 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
                               })
                             }
                             title="Click to preview full size"
-                          />
+                            aria-label={`Preview ${shot.name}`}
+                          >
+                            <img
+                              src={shot.dataUrl}
+                              alt={shot.name}
+                              className="screenshot-chip-thumb"
+                            />
+                          </button>
                           <div className="screenshot-chip-info">
                             <span className="screenshot-chip-name" title={shot.name}>
                               {shot.name}

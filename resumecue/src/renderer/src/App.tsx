@@ -238,7 +238,7 @@ function App(): React.JSX.Element {
               aria-current={activeTab === 'analytics' ? 'page' : undefined}
             >
               <BarChartIcon size={16} />
-              <span>Analytics & Reports</span>
+              <span>Analytics</span>
             </button>
 
             <button
@@ -247,7 +247,7 @@ function App(): React.JSX.Element {
               aria-current={activeTab === 'settings' ? 'page' : undefined}
             >
               <SettingsIcon size={16} />
-              <span>Settings & Privacy</span>
+              <span>Settings</span>
             </button>
           </nav>
         </div>
@@ -256,10 +256,13 @@ function App(): React.JSX.Element {
           <div className="privacy-badge-card">
             <div className="privacy-badge-header">
               <ShieldIcon size={14} />
-              <span>100% Local & Private</span>
+              <span>Local storage only</span>
             </div>
+            <code className="privacy-vault-path" title="%APPDATA%\ResumeCue">
+              %APPDATA%\ResumeCue
+            </code>
             <div className="privacy-badge-desc">
-              Zero cloud servers. No AI models. SQLite database stored in user data directory.
+              Zero cloud · Zero AI · SQLite local storage
             </div>
           </div>
         </div>
@@ -271,17 +274,17 @@ function App(): React.JSX.Element {
           <div className="header-title-section">
             <h1 className="header-title">
               {activeTab === 'dashboard' && 'Dashboard'}
-              {activeTab === 'activity' && 'Activity Timeline'}
-              {activeTab === 'checkpoints' && 'Context Checkpoints'}
+              {activeTab === 'activity' && 'Activity'}
+              {activeTab === 'checkpoints' && 'Checkpoints'}
               {activeTab === 'analytics' && 'Analytics & Reports'}
-              {activeTab === 'settings' && 'Settings & Privacy Policy'}
+              {activeTab === 'settings' && 'Settings & Privacy'}
             </h1>
             <span className="header-subtitle">
-              {activeTab === 'dashboard' && 'Session Control & Active Context'}
-              {activeTab === 'activity' && 'Windows Applications & Chrome Companion'}
-              {activeTab === 'checkpoints' && 'Locally Stored Recovery Snapshots'}
-              {activeTab === 'analytics' && 'Productivity Metrics & Interruption History'}
-              {activeTab === 'settings' && 'Local Configuration & SQLite Backup Management'}
+              {activeTab === 'dashboard' && 'Pick up where you left off.'}
+              {activeTab === 'activity' && 'Timeline, work sessions, and recovery history'}
+              {activeTab === 'checkpoints' && 'Saved notes, voice memos, and screen captures'}
+              {activeTab === 'analytics' && 'Local work-session and activity summaries'}
+              {activeTab === 'settings' && 'Monitoring, local storage, Chrome companion, and backups'}
             </span>
           </div>
 
@@ -298,6 +301,8 @@ function App(): React.JSX.Element {
           <DashboardView
             status={status}
             checkpoints={checkpoints}
+            onEnableMonitoring={() => void handleToggleMonitoring(true)}
+            isUpdatingStatus={isUpdatingStatus}
             onOpenCreate={handleOpenCreate}
             onView={handleOpenView}
             onEdit={handleOpenEdit}

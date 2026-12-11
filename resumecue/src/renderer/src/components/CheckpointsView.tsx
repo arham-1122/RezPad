@@ -67,25 +67,34 @@ export const CheckpointsView: React.FC<CheckpointsViewProps> = ({
         )}
 
         {checkpoints.length > 0 && (
-          <div className="search-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
-            <div className="search-input-wrapper" style={{ maxWidth: '360px', width: '100%' }}>
+          <div className="checkpoints-toolbar">
+            <div className="search-input-wrapper checkpoints-search-wrap">
               <SearchIcon size={14} className="search-icon-inside" />
               <input
                 type="text"
                 className="input search-input"
                 placeholder="Search checkpoints by content..."
+                aria-label="Search checkpoints by content"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
+              {searchTerm && (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => setSearchTerm('')}
+                  aria-label="Clear search"
+                  title="Clear search"
+                >
+                  ×
+                </button>
+              )}
             </div>
-            {searchTerm && (
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={() => setSearchTerm('')}
-              >
-                Clear
-              </button>
-            )}
+            <div className="checkpoints-count-meta">
+              {searchTerm.trim()
+                ? `${filtered.length} of ${checkpoints.length} checkpoints`
+                : `${checkpoints.length} saved checkpoint${checkpoints.length === 1 ? '' : 's'}`}
+            </div>
           </div>
         )}
 

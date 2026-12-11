@@ -365,13 +365,21 @@ export const ScreenshotLightbox: React.FC<ScreenshotLightboxProps> = ({
   if (!isOpen) return null
 
   return (
-    <div className="lightbox-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+    <div
+      className="lightbox-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-modal-title"
+    >
       <div className="lightbox-container" onClick={(e) => e.stopPropagation()} ref={containerRef}>
         {/* Header Toolbar */}
         <div className="lightbox-header">
           <div className="lightbox-title-wrap">
             <MaximizeIcon size={16} />
-            <span className="lightbox-title">{title}</span>
+            <span id="lightbox-modal-title" className="lightbox-title">
+              {title}
+            </span>
           </div>
 
           {/* Interactive Zoom Controls (Enabled only after image loads) */}

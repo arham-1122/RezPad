@@ -20,11 +20,12 @@ import {
   ClockIcon
 } from './Icons'
 import {
-  formatDuration,
   formatDurationMs,
+  formatDuration,
   formatLocalTime,
   formatLocalDate
 } from '../utils/dateFormat'
+import { ElapsedDuration } from './ElapsedDuration'
 import { RecoveryBanner } from './RecoveryBanner'
 
 interface ActivityViewProps {
@@ -90,7 +91,6 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
   const [page, setPage] = useState<number>(0)
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [sessionsError, setSessionsError] = useState<string | null>(null)
-  const [, setTicker] = useState<number>(0)
 
   const isMountedRef = useRef<boolean>(true)
   const viewModeRef = useRef<'log' | 'sessions' | 'recovery'>('log')
@@ -261,15 +261,6 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
       logReqIdRef.current += 1
     }
   }, [viewMode, fetchSessionsAsync])
-
-  // Live duration ticker update every second for live cards
-  useEffect(() => {
-    if (!isMonitoringActive) return
-    const interval = setInterval(() => {
-      setTicker((prev) => prev + 1)
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [isMonitoringActive])
 
   const handleSourceChange = (source: 'all' | ActivitySourceType): void => {
     setIsLoading(true)
@@ -564,7 +555,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
               </div>
               {liveStatus.currentDesktopSession && isMonitoringActive && (
                 <span className="live-timer-badge">
-                  {formatDuration(liveStatus.currentDesktopSession.startedAt, null)}
+                  <ElapsedDuration startedAt={liveStatus.currentDesktopSession.startedAt} />
                 </span>
               )}
             </div>
@@ -613,7 +604,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
               </div>
               {isBrowserLive && liveStatus.currentBrowserSession && (
                 <span className="live-timer-badge">
-                  {formatDuration(liveStatus.currentBrowserSession.startedAt, null)}
+                  <ElapsedDuration startedAt={liveStatus.currentBrowserSession.startedAt} />
                 </span>
               )}
             </div>
@@ -689,9 +680,11 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
           </div>
 
           <div className="activity-mode-tabs">
-            <div className="filter-button-group">
+            <div className="filter-button-group" role="tablist" aria-label="Activity view mode">
               <button
                 type="button"
+                role="tab"
+                aria-selected={viewMode === 'log'}
                 className={`filter-btn ${viewMode === 'log' ? 'active' : ''}`}
                 onClick={() => switchViewMode('log')}
               >
@@ -699,6 +692,8 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={viewMode === 'sessions'}
                 className={`filter-btn ${viewMode === 'sessions' ? 'active' : ''}`}
                 onClick={() => switchViewMode('sessions')}
               >
@@ -706,6 +701,8 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={viewMode === 'recovery'}
                 className={`filter-btn ${viewMode === 'recovery' ? 'active' : ''}`}
                 onClick={() => switchViewMode('recovery')}
               >
@@ -716,10 +713,11 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
             {viewMode !== 'log' && (
               <button
                 type="button"
-                className="refresh-btn"
+                className="btn btn-secondary btn-sm refresh-btn"
                 onClick={viewMode === 'sessions' ? refreshWorkSessions : refreshRecoveryHistory}
                 disabled={viewMode === 'sessions' ? workSessionsLoading : recoveryLoading}
                 title="Refresh view"
+                aria-label="Refresh view"
               >
                 <RefreshIcon size={14} />
               </button>
@@ -731,15 +729,32 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
           <>
             <div className="history-controls">
               {/* Search Box */}
-              <div className="search-input-wrapper">
-                <SearchIcon size={14} className="search-icon-inside" />
+              <div className="search-input-wrap">
+                <SearchIcon size={14} className="search-icon-adornment" />
                 <input
                   type="text"
                   className="input search-input"
                   placeholder="Search app, title, URL..."
+                  aria-label="Search activity by application, window title, or URL"
                   value={searchQuery}
                   onChange={handleSearchChange}
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="search-clear-btn"
+                    onClick={() => {
+                      setIsLoading(true)
+                      setSessionsError(null)
+                      setSearchQuery('')
+                      setPage(0)
+                    }}
+                    aria-label="Clear activity search"
+                    title="Clear search"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
 
               {/* Source Filters */}
@@ -1210,7 +1225,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
                   )
                 })}
 
-                <div className="pagination-controls">
+                <div className="pagination-bar">
                   <div className="pagination-info">
                     Showing {recoveryPage * HISTORY_PAGE_SIZE + 1} –{' '}
                     {Math.min(recoveryTotalCount, (recoveryPage + 1) * HISTORY_PAGE_SIZE)} of{' '}
@@ -1257,32 +1272,29 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
       </section>
 
       {/* Interruption History Accordion */}
-      <section className="section-card" style={{ marginTop: 'var(--space-4)' }}>
-        <div
-          className="section-header"
-          style={{ cursor: 'pointer', marginBottom: showInterruptions ? 'var(--space-3)' : 0 }}
+      <section className="section-card">
+        <button
+          type="button"
+          className={`accordion-header-btn ${showInterruptions ? 'expanded' : ''}`}
+          aria-expanded={showInterruptions}
           onClick={() => setShowInterruptions((v) => !v)}
         >
-          <div>
-            <h3 className="section-title">
+          <span className="accordion-header-info">
+            <span className="section-title">
               <ClockIcon size={16} />
-              Interruption & Away History
-            </h3>
-            <div className="section-subtitle">
+              <span>Interruption &amp; Away History</span>
+            </span>
+            <span className="section-subtitle">
               Periods of detected user inactivity, screen locking, and system suspension
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            aria-expanded={showInterruptions}
-          >
+            </span>
+          </span>
+          <span className="btn btn-secondary btn-sm">
             {showInterruptions ? 'Hide History' : `Show History (${interruptions.length})`}
-          </button>
-        </div>
+          </span>
+        </button>
 
         {showInterruptions && (
-          <div style={{ marginTop: 'var(--space-3)' }}>
+          <div className="interruption-history-body">
             {interruptions.length === 0 ? (
               <div className="empty-state-box" style={{ padding: 'var(--space-4)' }}>
                 <div className="empty-state-title">No interruptions logged yet</div>

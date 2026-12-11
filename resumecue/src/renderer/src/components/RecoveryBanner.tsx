@@ -192,25 +192,25 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
       {/* 1. Header Bar */}
       <div className="recovery-header">
         <div className="recovery-welcome-wrap">
-          <div className="recovery-welcome-badge">
-            <ClockIcon size={14} />
-            <span>Welcome Back</span>
+          <div className="recovery-icon-well" aria-hidden="true">
+            <ClockIcon size={18} />
           </div>
-
-          <span className="recovery-away-text">
-            Away <strong>{context.formattedDuration}</strong>
-          </span>
-
-          <span className="milestone-badge badge-neutral">
-            {getReasonLabel(context.interruption.reason)}
-          </span>
-
-          <span className="recovery-away-text">{awayWindowText}</span>
-
-          <span className={`recovery-evidence-pill recovery-evidence-${evidenceLevel}`}>
-            {evidenceLevel === 'strong' ? <CheckIcon size={12} /> : <AlertCircleIcon size={12} />}
-            <span>{EVIDENCE_LABELS[evidenceLevel]}</span>
-          </span>
+          <div className="recovery-title-block">
+            <div className="recovery-welcome-row">
+              <h2 className="recovery-heading">Welcome back — context ready</h2>
+              <span className="recovery-away-pill">Away {context.formattedDuration}</span>
+              <span className="milestone-badge badge-neutral">
+                {getReasonLabel(context.interruption.reason)}
+              </span>
+              <span className={`recovery-evidence-pill recovery-evidence-${evidenceLevel}`}>
+                {evidenceLevel === 'strong' ? <CheckIcon size={12} /> : <AlertCircleIcon size={12} />}
+                <span>{EVIDENCE_LABELS[evidenceLevel]}</span>
+              </span>
+            </div>
+            <div className="recovery-time-sub">
+              {awayWindowText} · No activity recorded during absence
+            </div>
+          </div>
         </div>
 
         <div className="recovery-header-actions">
@@ -227,12 +227,13 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
 
           <button
             type="button"
-            className="recovery-close-btn"
+            className="btn btn-secondary btn-sm"
             onClick={onDismiss}
-            title="Dismiss recovery banner (preserves history)"
+            title="Dismisses this recovery banner without deleting any checkpoints or activity history"
             aria-label="Dismiss recovery banner"
           >
-            <CloseIcon size={16} />
+            <CloseIcon size={14} />
+            <span>{dismissLabel}</span>
           </button>
         </div>
       </div>
@@ -253,11 +254,16 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
       {context.workSession && (
         <div className="recovery-session-strip">
           <div className="recovery-session-strip-top">
-            <div>
-              <strong>Reconstructed Work Session:</strong>{' '}
-              {formatLocalTime(context.workSession.startedAt)} –{' '}
-              {formatLocalTime(context.workSession.endedAt)} (
-              {formatDuration(context.workSession.startedAt, context.workSession.endedAt)} elapsed)
+            <div className="recovery-session-heading-wrap">
+              <span className="recovery-source-tag grouped">Grouped session</span>
+              <strong>Reconstructed Work Session</strong>
+              <span>
+                {formatLocalTime(context.workSession.startedAt)} –{' '}
+                {formatLocalTime(context.workSession.endedAt)}
+              </span>
+              <span className="recovery-session-elapsed">
+                ({formatDuration(context.workSession.startedAt, context.workSession.endedAt)} elapsed)
+              </span>
             </div>
             <div className="recovery-meta-strip">
               <span>
@@ -284,7 +290,8 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
           <div className="box-header">
             <div className="box-title-with-icon">
               <WindowIcon size={14} />
-              <span>Desktop Focus</span>
+              <span>Last active window</span>
+              <span className="recovery-source-tag recorded">Recorded</span>
             </div>
             <div className="recovery-tab-actions">
               {context.lastDesktop?.endedAt && (
@@ -349,6 +356,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
             <div className="box-title-with-icon">
               <GlobeIcon size={14} />
               <span>Browser Tabs ({displayedTabs.length})</span>
+              <span className="recovery-source-tag chrome">Recorded (Chrome)</span>
             </div>
             {context.lastBrowser?.endedAt && (
               <span className="box-time-ago">{formatRelativeTime(context.lastBrowser.endedAt)}</span>
@@ -421,7 +429,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
         </div>
 
         {/* Card C: Associated Checkpoints (Direct vs Nearby) */}
-        <div className="recovery-context-box">
+        <div className="recovery-context-box recovery-context-box-full">
           <div className="box-header">
             <div className="box-title-with-icon">
               <CheckpointIcon size={14} />

@@ -1101,14 +1101,15 @@ describe('Milestone 8 Remediation Verification Suite', () => {
         'utf8'
       )
       const lowerMain = mainCss.toLowerCase()
-      expect(baseCss.toLowerCase()).toContain('#17191f')
-      expect(baseCss.toLowerCase()).toContain('#f4f5f7')
-      expect(lowerMain).toContain('--bg-app: #17191f')
-      expect(lowerMain).toContain('--surface-main: #1d2028')
-      expect(lowerMain).toContain('--surface-card: #242833')
-      expect(lowerMain).toContain('--surface-raised: #2b303c')
+      expect(baseCss.toLowerCase()).toContain('#15161a')
+      expect(baseCss.toLowerCase()).toContain('#f0f0ed')
+      expect(lowerMain).toContain('--deep-black: #101114')
+      expect(lowerMain).toContain('--bg-app: #15161a')
+      expect(lowerMain).toContain('--surface-main: #1b1c21')
+      expect(lowerMain).toContain('--surface-card: #22242a')
+      expect(lowerMain).toContain('--surface-raised: #2b2e35')
       expect(lowerMain).toContain('--accent-amber: #ffb000')
-      expect(lowerMain).toContain('--text-primary: #f4f5f7')
+      expect(lowerMain).toContain('--text-primary: #f0f0ed')
       expect(lowerMain).toContain('@media (prefers-reduced-motion: reduce)')
 
       const appHtml = renderToStaticMarkup(React.createElement(App))
@@ -1134,7 +1135,7 @@ describe('Milestone 8 Remediation Verification Suite', () => {
           isUpdating: false
         })
       )
-      expect(switchOnHtml).toContain('ACTIVE')
+      expect(switchOnHtml).toContain('ON')
       expect(switchOnHtml).toContain('monitoring-on')
 
       const sampleCp = checkpointRepo.create('Milled Graphite UI verification note')
@@ -1150,8 +1151,8 @@ describe('Milestone 8 Remediation Verification Suite', () => {
           onNavigateToActivity: () => undefined
         })
       )
-      expect(dashOffHtml).toContain('Monitoring is OFF — Privacy Gate Enforced')
-      expect(dashOffHtml).toContain('dashboard-summary-strip')
+      expect(dashOffHtml).toContain('Activity monitoring is off')
+      expect(dashOffHtml).toContain('dashboard-status-card')
       expect(dashOffHtml).toContain('No checkpoints recorded yet')
 
       const dashOnHtml = renderToStaticMarkup(
@@ -1166,7 +1167,7 @@ describe('Milestone 8 Remediation Verification Suite', () => {
           onNavigateToActivity: () => undefined
         })
       )
-      expect(dashOnHtml).toContain('Session Monitoring Active')
+      expect(dashOnHtml).toContain('Session monitoring is active')
       expect(dashOnHtml).toContain(sampleCp.content)
 
       const cpEmptyHtml = renderToStaticMarkup(

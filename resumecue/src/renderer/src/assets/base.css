@@ -9,22 +9,26 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-weight: 400;
 }
 
 html, body {
   height: 100%;
   width: 100%;
   overflow: hidden;
-  background-color: #17191F;
-  color: #F4F5F7;
-  font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Roboto, Helvetica, Arial, sans-serif;
-  font-size: 13px;
+  background-color: #15161A;
+  color: #F0F0ED;
+  font-family: 'Geist', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
   line-height: 1.48;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   user-select: none;
+}
+
+strong, b {
+  font-weight: 600;
 }
 
 /* Ensure tabular figures for all data displays */

@@ -208,6 +208,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             <input
               type="range"
               className="audio-scrubber"
+              aria-label={`Seek ${title}`}
               min={0}
               max={effectiveDuration || 100}
               step={0.1}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Checkpoint } from '../../../shared/types'
 import {
   CloseIcon,
@@ -11,6 +11,7 @@ import {
   MaximizeIcon
 } from './Icons'
 import { formatLocalDateTime } from '../utils/dateFormat'
+import { useDialogFocusTrap } from '../utils/useDialogFocusTrap'
 import { AudioPlayer } from './AudioPlayer'
 import { ScreenshotLightbox } from './ScreenshotLightbox'
 
@@ -36,6 +37,11 @@ export const ViewCheckpointModal: React.FC<ViewCheckpointModalProps> = ({
     title: string
     attachmentId?: string
   } | null>(null)
+  const modalCardRef = useRef<HTMLDivElement>(null)
+
+  useDialogFocusTrap(isOpen && Boolean(checkpoint), modalCardRef, {
+    paused: Boolean(lightboxImage)
+  })
 
   useEffect(() => {
     if (!isOpen) return
@@ -56,11 +62,18 @@ export const ViewCheckpointModal: React.FC<ViewCheckpointModalProps> = ({
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+      <div
+        className="modal-backdrop"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="view-checkpoint-modal-title"
+      >
         <div
-          className="modal-card"
+          ref={modalCardRef}
+          tabIndex={-1}
+          className="modal-card modal-card-wide"
           onClick={(e) => e.stopPropagation()}
-          style={{ maxWidth: '680px', width: '92vw' }}
         >
           <div className="modal-header">
             <div className="modal-title-with-icon">
@@ -68,11 +81,18 @@ export const ViewCheckpointModal: React.FC<ViewCheckpointModalProps> = ({
                 <CheckpointIcon size={18} />
               </div>
               <div>
-                <h3 className="modal-title">Context Checkpoint</h3>
+                <h3 id="view-checkpoint-modal-title" className="modal-title">
+                  Context Checkpoint
+                </h3>
                 <div className="modal-subtitle">Saved mental train of thought</div>
               </div>
             </div>
-            <button className="modal-close-btn" onClick={onClose} aria-label="Close dialog">
+            <button
+              type="button"
+              className="modal-close-btn"
+              onClick={onClose}
+              aria-label="Close dialog"
+            >
               <CloseIcon size={18} />
             </button>
           </div>
@@ -136,9 +156,10 @@ export const ViewCheckpointModal: React.FC<ViewCheckpointModalProps> = ({
                   <span>Desktop Screenshots ({imageAttachments.length})</span>
                 </div>
                 <div className="view-modal-image-grid">
-                  {imageAttachments.map((att) => (
-                    <div
+                  {imageAttachments.map((att, idx) => (
+                    <button
                       key={att.id}
+                      type="button"
                       className="view-modal-image-card"
                       onClick={() =>
                         setLightboxImage({
@@ -148,11 +169,12 @@ export const ViewCheckpointModal: React.FC<ViewCheckpointModalProps> = ({
                         })
                       }
                       title="Click to view full resolution in lightbox"
+                      aria-label={`View screenshot ${idx + 1} in lightbox`}
                     >
                       <div className="view-modal-image-wrap">
                         <img
                           src={`resumecue-media://attachment/${att.id}`}
-                          alt="Screenshot Attachment"
+                          alt={`Screenshot attachment ${idx + 1}`}
                           className="view-modal-image"
                           onError={(e) => {
                             const img = e.currentTarget
@@ -167,7 +189,7 @@ export const ViewCheckpointModal: React.FC<ViewCheckpointModalProps> = ({
                             }
                           }}
                         />
-                        <div className="view-modal-image-overlay">
+                        <div className="view-modal-image-overlay" aria-hidden="true">
                           <MaximizeIcon size={16} />
                           <span>Full Screen</span>
                         </div>
@@ -177,7 +199,7 @@ export const ViewCheckpointModal: React.FC<ViewCheckpointModalProps> = ({
                         <span>•</span>
                         <span>{Math.round(att.fileSizeBytes / 1024)} KB</span>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>

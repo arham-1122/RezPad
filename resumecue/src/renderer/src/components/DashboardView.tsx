@@ -15,13 +15,15 @@ import {
   GlobeIcon
 } from './Icons'
 import { CheckpointCard } from './CheckpointCard'
-import { formatDuration } from '../utils/dateFormat'
+import { ElapsedDuration } from './ElapsedDuration'
 import { RecoveryBanner } from './RecoveryBanner'
 import { ScreenshotLightbox } from './ScreenshotLightbox'
 
 interface DashboardViewProps {
   status: MonitoringStatus
   checkpoints: Checkpoint[]
+  onEnableMonitoring?: () => void
+  isUpdatingStatus?: boolean
   onOpenCreate: () => void
   onView: (checkpoint: Checkpoint) => void
   onEdit: (checkpoint: Checkpoint) => void
@@ -33,6 +35,8 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   status,
   checkpoints,
+  onEnableMonitoring,
+  isUpdatingStatus = false,
   onOpenCreate,
   onView,
   onEdit,
@@ -53,7 +57,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     title: string
     attachmentId?: string
   } | null>(null)
-  const [, setTicker] = useState<number>(0)
 
   // Listen to live activity updates and recovery triggers
   useEffect(() => {
@@ -96,15 +99,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
   }, [])
 
-  // 1-second interval timer for elapsed session duration
-  useEffect(() => {
-    if (!status.enabled) return
-    const timer = setInterval(() => {
-      setTicker((prev) => prev + 1)
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [status.enabled])
-
   const formatSessionTime = (startTime: number | null): string => {
     if (!startTime) return 'No active session'
     return new Date(startTime).toLocaleTimeString([], {
@@ -142,80 +136,74 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         }
       />
 
-      {/* Workspace Overview Strip */}
-      <div className="dashboard-summary-strip" aria-label="Workspace overview">
-        <div className="dashboard-summary-item">
-          <div className="dashboard-summary-meta">
-            <span className="dashboard-summary-label">Privacy Gate</span>
-            <span className="dashboard-summary-value">
-              {status.enabled ? (isAway ? 'Paused (Away)' : 'Monitoring Active') : 'OFF — Enforced'}
-            </span>
-          </div>
-          <ShieldIcon size={16} />
-        </div>
-
-        <div className="dashboard-summary-item">
-          <div className="dashboard-summary-meta">
-            <span className="dashboard-summary-label">Chrome Companion</span>
-            <span className="dashboard-summary-value">
-              {liveActivity.isExtensionConnected ? 'Connected' : 'Standby'}
-            </span>
-          </div>
-          <GlobeIcon size={16} />
-        </div>
-
-        <div className="dashboard-summary-item">
-          <div className="dashboard-summary-meta">
-            <span className="dashboard-summary-label">Saved Checkpoints</span>
-            <span className="dashboard-summary-value">{checkpoints.length} Local</span>
-          </div>
-          <CheckpointIcon size={16} />
-        </div>
-      </div>
-
-      {/* Monitoring Status Strip */}
-      <div
-        className={`notice-banner ${
+      {/* Consolidated Monitoring Status & Readiness Card */}
+      <section
+        className={`dashboard-status-card ${
           status.enabled ? (isAway ? 'away' : 'active') : 'inactive'
         }`}
-        role="region"
         aria-live="polite"
       >
-        <div className="banner-icon">
-          {status.enabled ? (
-            isAway ? <ClockIcon size={20} /> : <ActivityIcon size={20} />
-          ) : (
-            <ShieldIcon size={20} />
-          )}
-        </div>
-        <div className="banner-content">
-          <div className="banner-heading">
+        <div className="dashboard-status-main">
+          <div className="dashboard-status-heading-row">
+            <span className="banner-icon">
+              {status.enabled ? (
+                isAway ? <ClockIcon size={18} /> : <ActivityIcon size={18} />
+              ) : (
+                <ShieldIcon size={18} />
+              )}
+            </span>
+            <h2 className="dashboard-status-title">
+              {status.enabled
+                ? isAway
+                  ? 'Away — activity tracking paused'
+                  : 'Session monitoring is active'
+                : 'Activity monitoring is off'}
+            </h2>
+          </div>
+
+          <p className="dashboard-status-desc">
             {status.enabled
               ? isAway
-                ? 'Away — Activity Tracking Paused'
-                : 'Session Monitoring Active'
-              : 'Monitoring is OFF — Privacy Gate Enforced'}
-          </div>
-          <div className="banner-message">
-            {status.enabled
-              ? isAway
-                ? 'User away detected. Desktop application tracking and browser logging are suspended until user activity resumes.'
-                : 'Tracking active foreground Windows applications and Chrome tabs locally. Changes in work context are recorded in SQLite.'
-              : 'RezPad is in zero-collection mode. Window polling, browser messaging, and database session writes are disabled.'}
-          </div>
-          <div className="banner-meta">
-            {status.enabled ? (
+                ? 'Inactivity or lock detected. Desktop window polling and Chrome logging resume automatically when you return.'
+                : 'Recording active Windows applications and Chrome tabs locally to resumecue.db.'
+              : 'Monitoring defaults OFF on launch. Foreground polling, Chrome tab tracking, and new checkpoint captures remain disabled while offline.'}
+          </p>
+
+          <div className="dashboard-status-meta-row">
+            <span className="dashboard-meta-chip">
+              <GlobeIcon size={12} />
+              <span>Chrome: {liveActivity.isExtensionConnected ? 'Connected' : 'Standby'}</span>
+            </span>
+            <span className="dashboard-meta-chip">
+              <CheckpointIcon size={12} />
               <span>
-                {isAway
-                  ? 'Presence: Inactivity Standby'
-                  : `Session started: ${formatSessionTime(status.sessionStartTime)} • 1s Polling + Native Host`}
+                {checkpoints.length} {checkpoints.length === 1 ? 'Checkpoint' : 'Checkpoints'}
               </span>
-            ) : (
-              <span>Privacy Gate: Zero Data Capture</span>
+            </span>
+            {status.enabled && !isAway && status.sessionStartTime && (
+              <span className="dashboard-meta-chip mono">
+                Started {formatSessionTime(status.sessionStartTime)}
+              </span>
             )}
           </div>
         </div>
-      </div>
+
+        <div className="dashboard-status-actions">
+          {!status.enabled && onEnableMonitoring && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onEnableMonitoring}
+              disabled={isUpdatingStatus}
+            >
+              <span>{isUpdatingStatus ? 'Enabling...' : 'Enable monitoring'}</span>
+            </button>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={onNavigateToActivity}>
+            Activity Timeline →
+          </button>
+        </div>
+      </section>
 
       {/* Active Work Context Console */}
       <section className="section-card">
@@ -228,12 +216,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="section-subtitle">
               Live foreground Windows application and active Chrome tab
             </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <button className="btn btn-secondary btn-sm" onClick={onNavigateToActivity}>
-              Activity Timeline →
-            </button>
           </div>
         </div>
 
@@ -268,7 +250,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <div className="context-meta-row">
                   <span className="context-duration-badge">
-                    Active for {formatDuration(liveActivity.currentDesktopSession.startedAt, null)}
+                    <ElapsedDuration
+                      startedAt={liveActivity.currentDesktopSession.startedAt}
+                      prefix="Active for "
+                      active={status.enabled}
+                    />
                   </span>
                 </div>
               </div>
@@ -307,7 +293,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <div className="context-meta-row">
                   <span className="context-duration-badge">
-                    Active for {formatDuration(liveActivity.currentBrowserSession.startedAt, null)}
+                    <ElapsedDuration
+                      startedAt={liveActivity.currentBrowserSession.startedAt}
+                      prefix="Active for "
+                      active={status.enabled}
+                    />
                   </span>
                   <span
                     className="context-url-preview"
@@ -340,43 +330,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div>
             <h2 id="checkpoints-heading" className="section-title">
               <CheckpointIcon size={16} />
-              Recent Context Checkpoints
+              Recent Checkpoints
             </h2>
             <div className="section-subtitle">
-              Saved recovery points, work summaries, and visual cues
+              {status.enabled
+                ? 'Saved notes, voice memos, and screenshots stored locally'
+                : 'Creating, editing, voice recording, and screenshots require monitoring ON; saved checkpoints remain readable and deletable.'}
             </div>
           </div>
 
-          <div className="checkpoint-action-wrapper" style={{ display: 'flex', gap: 'var(--space-2)' }}>
+          <div className="checkpoint-action-wrapper">
             <button
               className={`btn btn-sm ${status.enabled ? 'btn-primary' : 'btn-secondary-disabled'}`}
               title={
                 status.enabled
                   ? 'Record a context checkpoint (Ctrl+Alt+Shift+S)'
-                  : 'Monitoring must be enabled to save new checkpoints'
+                  : 'Enable monitoring to create checkpoints, record voice notes, or capture screenshots'
               }
               onClick={onOpenCreate}
               disabled={!status.enabled}
             >
               <PlusIcon size={14} />
-              <span>New Checkpoint</span>
+              <span>New checkpoint</span>
             </button>
             {checkpoints.length > 0 && (
               <button className="btn btn-secondary btn-sm" onClick={onNavigateToCheckpoints}>
-                View All ({checkpoints.length}) →
+                View all ({checkpoints.length}) →
               </button>
             )}
           </div>
         </div>
-
-        {!status.enabled && (
-          <div className="inline-requirement-notice">
-            <ShieldIcon size={14} />
-            <span>
-              <strong>Monitoring is OFF:</strong> Toggle Session Monitoring ON to capture new checkpoints. Existing checkpoints remain fully accessible.
-            </span>
-          </div>
-        )}
 
         {recentCheckpoints.length > 0 ? (
           <div className="checkpoints-list-container">
